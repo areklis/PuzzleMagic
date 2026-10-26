@@ -123,11 +123,28 @@ void APuzzleGameMode::StartAudioRecording(float Seconds)
 {
 	// The engine mutes an unfocused window (UnfocusedVolumeMultiplier = 0), which would silence the capture.
 	FApp::SetUnfocusedVolumeMultiplier(1.f);
-	FAudioDevice* AudioDevice = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr;
-	if (FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio")) && AudioDevice)
+	if (FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio")))
 	{
+		// The audio device is not there yet on the first frame, so the listener is registered as soon as it exists. Every
+		// engine frame is 1/30 s of game time here, so the number of frames waited tells how late the WAV starts: it is
+		// logged, and the video maker trims that much from the frames' start (the WAV is then in step with them).
 		MixCapture = MakeShared<FPuzzleMixCapture, ESPMode::ThreadSafe>();
-		AudioDevice->RegisterSubmixBufferListener(MixCapture.ToSharedRef(), AudioDevice->GetMainSubmixObject());
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Waited = 0](float) mutable
+		{
+			FAudioDevice* Device = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr;
+			if (!Device && GEngine)
+			{
+				Device = GEngine->GetMainAudioDeviceRaw();
+			}
+			if (!Device || !MixCapture)
+			{
+				++Waited;
+				return MixCapture.IsValid();
+			}
+			Device->RegisterSubmixBufferListener(MixCapture.ToSharedRef(), Device->GetMainSubmixObject());
+			UE_LOG(LogTemp, Display, TEXT("PuzzleRecord: audio listener registered after %d frames"), Waited);
+			return false;
+		}));
 	}
 	else
 	{
@@ -139,11 +156,17 @@ void APuzzleGameMode::StartAudioRecording(float Seconds)
 	{
 		if (MixCapture)
 		{
-			if (FAudioDevice* Device = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr)
+			FAudioDevice* Device = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr;
+			if (!Device && GEngine)
+			{
+				Device = GEngine->GetMainAudioDeviceRaw();
+			}
+			if (Device)
 			{
 				Device->UnregisterSubmixBufferListener(MixCapture.ToSharedRef(), Device->GetMainSubmixObject());
 			}
-			static_cast<FPuzzleMixCapture*>(MixCapture.Get())->WriteWav(FPaths::ProjectSavedDir() / TEXT("Recording") / TEXT("demo_audio.wav"));
+			const bool bWritten = static_cast<FPuzzleMixCapture*>(MixCapture.Get())->WriteWav(FPaths::ProjectSavedDir() / TEXT("Recording") / TEXT("demo_audio.wav"));
+			UE_LOG(LogTemp, Display, TEXT("PuzzleRecord: audio file %s"), bWritten ? TEXT("written") : TEXT("NOT written (no samples captured)"));
 			MixCapture.Reset();
 		}
 		else

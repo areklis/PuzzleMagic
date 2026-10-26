@@ -76,10 +76,11 @@ def init(bg_path):
     _S["fol"] = text_layer("Follow them, and the dark gives way.", 74, (255, 214, 140), H * 0.46, BODY_FONT, spacing=2, glow=False)
     _S["tt"] = text_layer("WYRD HANDS", 190, GOLD, H * 0.44, TITLE_FONT, spacing=16)
     _S["sub"] = text_layer("a dark folklore tile game", 62, LAV, H * 0.60, BODY_FONT, spacing=4, glow=False)
-    _S["tag"] = text_layer("Some nights, fate is yours to point.", 76, (240, 226, 204), H * 0.60, BODY_FONT, spacing=3, glow=False)
+    _S["tag"] = text_layer("Some nights, fate is yours to point.", 76, (240, 226, 204), H * 0.70, BODY_FONT, spacing=3, glow=False)
+    _S["sub2"] = text_layer("a dark folklore tile game", 56, LAV, H * 0.585, BODY_FONT, spacing=4, glow=False)
     bg = None
     if bg_path and os.path.exists(bg_path):
-        im = Image.open(bg_path).convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(5))
+        im = Image.open(bg_path).convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(11))
         bg = np.asarray(im, np.float32)
     _S["bg"] = bg
 
@@ -229,7 +230,7 @@ def make_end_frame(i):
     candle(f, t, strength=ease((t + 0.3) / 0.8))
     f += embers_layer(t + 20.0, 1.0)
     over(f, S["tt"], ease((t - 0.4) / 0.7), 0.8)
-    over(f, S["sub"], ease((t - 1.0) / 0.6) * 0.9)
+    over(f, S["sub2"], ease((t - 1.0) / 0.6) * 0.9)
     over(f, S["tag"], ease((t - 1.9) / 0.8))
     f *= (0.35 + 0.65 * S["vig"])
     f *= ease(t / 0.5)

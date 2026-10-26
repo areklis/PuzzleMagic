@@ -107,7 +107,7 @@ def build_plan(build, maxspeed, minspeed, over):
             at = (c["frame"] - s0) / FPS / speed
             caps_out.append(dict(at=max(at, 0.0) if k else 0.0, key=[n, k], title=c["title"]))
         segs.append(dict(kind="lesson", n=n, src0=s0, src1=s1, speed=speed, start=t, length=length, vo="l%d" % n,
-                         vo_at=t + LEAD_IN, caps=caps_out, zoom=o.get("zoom", [1.0, 1.085]), focus=o.get("focus", [960, 520])))
+                         vo_at=t + LEAD_IN, caps=caps_out, zoom=o.get("zoom", [1.0, 1.035]), focus=o.get("focus", [960, 500])))
         t += length
     plan = dict(lessons=segs, lessons_len=t)
     return plan
@@ -146,24 +146,34 @@ def read(kind, idx):
     return img
 
 
-def bar_overlay(title, sub, n, count):
-    """RGBA float overlay for the caption bar (cached): a dark rounded plate with the lesson title and one line."""
-    key = (title, sub, n)
+def bar_overlay(title, sub, n, count, game=False):
+    """RGBA float overlay for the caption bar (cached): a dark rounded plate, the lesson label, its title and one line.
+    It sits between the MENU button and the score panel (x 230-1330), and its text shrinks to fit that gap."""
+    key = (title, sub, n, game)
     if key in _S["bars"]:
         return _S["bars"][key]
-    ft, fb, fs = _S["fonts"]
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    wt = d.textlength(title, font=ft)
-    wb = d.textlength(sub, font=fb)
-    bw = max(wt, wb) + 120
-    x0, y0 = (W - bw) / 2, 36
-    d.rounded_rectangle((x0, y0, x0 + bw, y0 + 136), 26, fill=(12, 6, 24, 214), outline=(214, 160, 74, 255), width=3)
-    d.text((W / 2 + 3, y0 + 40 + 3), title, font=ft, fill=(0, 0, 0, 200), anchor="mm")
-    d.text((W / 2, y0 + 40), title, font=ft, fill=(255, 202, 96, 255), anchor="mm")
-    d.text((W / 2, y0 + 96), sub, font=fb, fill=(238, 226, 206, 255), anchor="mm")
+
+    def fit(path, size, text, maxw):
+        while size > 26:
+            f = ImageFont.truetype(path, size)
+            if d.textlength(text, font=f) <= maxw:
+                return f
+            size -= 2
+        return ImageFont.truetype(path, 26)
+
+    maxw = 700 if game else 1010          # gameplay: clear of the game's own hint text at the top left
+    ft, fb, fs = fit(TITLE_FONT, 50, title, maxw), fit(BODY_FONT, 40, sub, maxw), ImageFont.truetype(BODY_FONT, 24)
+    bw = max(d.textlength(title, font=ft), d.textlength(sub, font=fb)) + 100
+    cx, y0 = (900 if game else 780), 26
+    x0 = cx - bw / 2
+    d.rounded_rectangle((x0, y0, x0 + bw, y0 + 158), 26, fill=(12, 6, 24, 220), outline=(214, 160, 74, 255), width=3)
     if n:
-        d.text((x0 + 26, y0 + 22), "HOW TO PLAY %d/%d" % (n, count), font=fs, fill=(190, 160, 255, 255), anchor="lm")
+        d.text((cx, y0 + 24), "HOW TO PLAY  %d / %d" % (n, count), font=fs, fill=(190, 160, 255, 255), anchor="mm")
+    d.text((cx + 3, y0 + 66 + 3), title, font=ft, fill=(0, 0, 0, 200), anchor="mm")
+    d.text((cx, y0 + 66), title, font=ft, fill=(255, 202, 96, 255), anchor="mm")
+    d.text((cx, y0 + 122), sub, font=fb, fill=(238, 226, 206, 255), anchor="mm")
     arr = np.asarray(img, np.float32) / 255.0
     _S["bars"][key] = arr
     if len(_S["bars"]) > 24:
@@ -187,6 +197,9 @@ def grade(f, k, t):
 
 
 def zoom_frame(img, z, cx, cy):
+    # keep the crop inside the picture (outside it the edge row would be smeared into stripes)
+    cx = min(max(cx, W / (2 * z)), W - W / (2 * z))
+    cy = min(max(cy, H / (2 * z)), H - H / (2 * z))
     M = np.float32([[z, 0, W / 2 - z * cx], [0, z, H / 2 - z * cy]])
     return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
 
@@ -218,7 +231,7 @@ def make_frame(k):
         title, sub = c["text"]
         al = ease((tau - c["at"]) / 0.35) * (ease((L - tau) / 0.35) if last else 1.0)
         if al > 0.01:
-            ov = bar_overlay(title, sub, s.get("n", 0), 10)
+            ov = bar_overlay(title, sub, s.get("n", 0), 10, s["kind"] == "game")
             m = ov[..., 3:4] * al
             f = f * (1 - m) + ov[..., [2, 1, 0]] * 255.0 * m          # overlay is RGB, the frame BGR
     f *= ease(min(tau, L - tau) / DIP) if s.get("dip", True) else 1.0
@@ -260,7 +273,7 @@ def main():
         s1 = min(s0 + int(g["len"] * FPS), n)
         caps = [dict(at=c["at"], text=[c["title"], c["sub"]]) for c in g.get("caps", [])]
         segs.append(dict(kind="game", src="game", n=0, src0=s0, src1=s1, speed=1.0, start=t, length=(s1 - s0) / FPS, caps=caps,
-                         zoom=g.get("zoom", [1.0, 1.06]), focus=g.get("focus", [960, 540]), dip=False,
+                         zoom=g.get("zoom", [1.0, 1.03]), focus=g.get("focus", [960, 540]), dip=True,
                          vo_cues=[dict(id=c["id"], at=t + c["at"]) for c in g.get("vo", [])]))
         t += (s1 - s0) / FPS
     plan = dict(segments=segs, total=t, fps=FPS)

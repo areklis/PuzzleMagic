@@ -95,6 +95,7 @@ void APuzzleGameMode::BuildLessons()
 	auto Caption = [this](int32 Number, const TCHAR* Title, const TCHAR* Body)
 	{
 		UE_LOG(LogTemp, Display, TEXT("PuzzleCaption|%d|%d|%d|%s|%s"), CapturedFrames, Number, Count, Title, *FString(Body).Replace(TEXT("\n"), TEXT(" ")));
+		UE_LOG(LogTemp, Display, TEXT("PuzzleCapT|%d|%.3f"), Number, GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
 		static const bool bNoCaption = FParse::Param(FCommandLine::Get(), TEXT("nocaption"));
 		if (UPuzzleHUDWidget* UI = GetUI(); UI && !bNoCaption)
 		{
