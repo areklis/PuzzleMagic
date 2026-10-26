@@ -16,7 +16,7 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$Package   = 'com.valhalastudio.puzzlemagic',
+  [string]$Package   = 'com.oakwyrdtales.wyrdhands',
   [string]$Activity  = '',            # default: launch via the LAUNCHER intent
   [int]$Duration     = 300,           # seconds of sampling after warm-up
   [int]$Warmup       = 20,            # seconds to ignore after launch (shader compile, load)

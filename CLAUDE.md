@@ -8,7 +8,7 @@ build **routes**. The UI is built in C++ (UMG, no Widget Blueprints). Read `READ
 - The designer wants to see each change working (screenshots) before it is committed. Commit only when asked; push only to the
   fork `fork` (`areklis/PuzzleMagic`). The upstream `origin` (ValhalaStudio) is never pushed to.
 - Never run two builds at once, and never a build while the editor or a game is open (corrupts `Intermediate`).
-- After testing on a phone or tablet, close the game (`adb shell am force-stop com.valhallastudios.puzzlemagic`) and leave the
+- After testing on a phone or tablet, close the game (`adb shell am force-stop com.oakwyrdtales.wyrdhands`) and leave the
   device's settings as found. Never screenshot a whole PC desktop; capture only the game window.
 
 ## Rules (as implemented; the designer confirmed them)

@@ -30,7 +30,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrev, PWSTR cmdLine, int sho
 	ZeroMemory(&pi, sizeof(pi));
 	if (!CreateProcessW(inner, line, NULL, NULL, FALSE, 0, NULL, binDir, &si, &pi))
 	{
-		MessageBoxW(NULL, L"Could not start the game. Please unzip the whole folder first.", L"Puzzle Magic", MB_ICONERROR);
+		MessageBoxW(NULL, L"Could not start the game. Please unzip the whole folder first.", L"Wyrd Hands", MB_ICONERROR);
 		return 1;
 	}
 	CloseHandle(pi.hThread);

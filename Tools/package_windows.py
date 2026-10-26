@@ -3,7 +3,7 @@
     python Tools/package_windows.py <WindowsPortable folder> <output.zip> [--demo]
 
 With --demo the zip is the demo build: the same files plus PuzzleGame5x5/DemoBuild.txt (the game reads it at startup, see
-PuzzleDemo.h), in a PuzzleMagic_Demo folder, without the campaign editor.
+PuzzleDemo.h), in a WyrdHands_Demo folder, without the campaign editor.
 
 Uses Python's zipfile with forward-slash paths: Compress-Archive writes backslashes, which other extractors reject
 ("CreateProcess() returned 2"). The Development build keeps saves in the game folder, so a Saved folder left over from a test run is
@@ -17,7 +17,7 @@ demo = "--demo" in sys.argv[3:]
 # --launcher <exe>: replaces the root PuzzleGame5x5.exe (Tools/DemoLauncher builds one that starts the game with -NotInstalled, so a
 # Shipping game saves next to itself instead of in AppData).
 launcher = sys.argv[sys.argv.index("--launcher") + 1] if "--launcher" in sys.argv else None
-top = "PuzzleMagic_Demo" if demo else "PuzzleMagic_Windows"
+top = "WyrdHands_Demo" if demo else "WyrdHands_Windows"
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 shutil.rmtree(os.path.join(src, "PuzzleGame5x5", "Saved"), ignore_errors=True)
 if os.path.exists(out):
@@ -31,7 +31,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
                 continue  # debug symbols and the build's file lists are not for players
             if launcher and rel == "PuzzleGame5x5.exe":
                 full = launcher
-                rel = os.path.basename(launcher)  # the launcher is named for the game (PuzzleMagic.exe)
+                rel = os.path.basename(launcher)  # the launcher is named for the game (WyrdHands.exe)
             z.write(full, top + "/" + rel)
     if demo:
         z.writestr(top + "/PuzzleGame5x5/DemoBuild.txt", "The game is a demo while this file sits here: 7x7 board, 5000 points, tutorial, Desk theme only.\n")

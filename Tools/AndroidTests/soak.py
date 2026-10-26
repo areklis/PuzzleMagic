@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 ADB = os.path.join(os.environ["LOCALAPPDATA"], "Android", "Sdk", "platform-tools", "adb.exe")
-PKG = "com.valhallastudios.puzzlemagic"
+PKG = "com.oakwyrdtales.wyrdhands"
 ACT = PKG + "/com.epicgames.unreal.GameActivity"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))

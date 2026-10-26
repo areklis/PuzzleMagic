@@ -3,7 +3,7 @@ Builds the test packages: compiles the editor target, cooks and packages Windows
 
   powershell -File Tools\build_packages.ps1 [-Win] [-Android] [-Demo] [-Ue "C:\Epic Games\UE_5.8"] [-Out "D:\PuzzleMagic_Builds"]
 
--Demo also makes PuzzleMagic_Demo_Windows.zip, from a separate Shipping build (no firewall prompt); a DemoBuild.txt marker in it
+-Demo also makes WyrdHands_Demo_Windows.zip, from a separate Shipping build (no firewall prompt); a DemoBuild.txt marker in it
 makes the game the demo. -DemoOnly builds just that.
 
 With neither -Win nor -Android, both are built. Defaults: the engine named by the .uproject's EngineAssociation (looked up in the
@@ -68,7 +68,7 @@ $common = @("BuildCookRun", "-project=$uproject", "-noP4", "-clientconfig=Develo
 if ($Win) {
   $dir = Join-Path $Out "WindowsPortable"
   Run-Uat ($common + @("-platform=Win64", "-archivedirectory=$dir")) (Join-Path $Out "win_portable_build.log")
-  python (Join-Path $repo "Tools\package_windows.py") $dir (Join-Path $Out "PuzzleMagic_Windows_Portable.zip")
+  python (Join-Path $repo "Tools\package_windows.py") $dir (Join-Path $Out "WyrdHands_Windows_Portable.zip")
 }
 
 # The demo is a Shipping build: Development builds open a profiler port (TraceLog, TCP 1985) that makes Windows Firewall ask the player
@@ -79,19 +79,19 @@ if ($Demo) {
   Run-Uat ($demoArgs + @("-platform=Win64", "-archivedirectory=$dir")) (Join-Path $Out "win_demo_build.log")
   # A Shipping game saves to AppData unless it runs with -NotInstalled. The engine's own launcher exe cannot carry that argument, so the
   # demo zip gets ours (Tools/DemoLauncher): a double-click then keeps every file in the game's folder.
-  $launcher = Join-Path $Out "DemoLauncher\PuzzleMagic.exe"
+  $launcher = Join-Path $Out "DemoLauncher\WyrdHands.exe"
   New-Item -ItemType Directory -Force (Split-Path $launcher) | Out-Null
   powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo "Tools\DemoLauncher\build_launcher.ps1") -Out $launcher
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path $launcher)) { throw "demo launcher build failed" }
   # The engine stamps every game exe "UnrealGame / Epic Games" and gives it its own icon: stamp the real name, company, copyright and the
   # icon into the launcher and into the game exe (Tools/brand_exe.py).
   $ico = Join-Path $repo "Build\Windows\Application.ico"
-  python (Join-Path $repo "Tools\brand_exe.py") $launcher --ico $ico --original "PuzzleMagic.exe"
+  python (Join-Path $repo "Tools\brand_exe.py") $launcher --ico $ico --original "WyrdHands.exe" --name "Wyrd Hands"
   if ($LASTEXITCODE -ne 0) { throw "branding the launcher failed" }
   $gameExe = Get-ChildItem $dir -Recurse -Filter "*-Win64-Shipping.exe" | Select-Object -First 1
-  python (Join-Path $repo "Tools\brand_exe.py") $gameExe.FullName --ico $ico --original "PuzzleMagic.exe"
+  python (Join-Path $repo "Tools\brand_exe.py") $gameExe.FullName --ico $ico --original "WyrdHands.exe" --name "Wyrd Hands"
   if ($LASTEXITCODE -ne 0) { throw "branding the game exe failed" }
-  python (Join-Path $repo "Tools\package_windows.py") $dir (Join-Path $Out "PuzzleMagic_Demo_Windows.zip") --demo --launcher $launcher
+  python (Join-Path $repo "Tools\package_windows.py") $dir (Join-Path $Out "WyrdHands_Demo_Windows.zip") --demo --launcher $launcher
 }
 
 function Initialize-Android {
@@ -130,7 +130,7 @@ function Reset-AndroidIfFlavorChanged([string]$Config, [string]$Flavor) {
 if ($DemoApk) {
   Initialize-Android
   $dir = Join-Path $Out $(if ($DemoDev) { "AndroidDemoDev" } else { "AndroidDemo" })
-  $apkName = if ($DemoDev) { "PuzzleMagic_Demo_Android_dev.apk" } else { "PuzzleMagic_Demo_Android.apk" }
+  $apkName = if ($DemoDev) { "WyrdHands_Demo_Android_dev.apk" } else { "WyrdHands_Demo_Android.apk" }
   # -DemoDev builds the same demo as a Development APK (for the debug commands and the cap test); a release is the Shipping one.
   $demoApkArgs = if ($DemoDev) { $common } else { $common | ForEach-Object { $_ -replace '^-clientconfig=Development$', '-clientconfig=Shipping' } }
   # the demo APK has no ACCESS_NETWORK_STATE: a patched copy of the engine's GameActivity template copes (see Tools/make_demo_activity.py)
@@ -151,7 +151,7 @@ if ($Android) {
   $dir = Join-Path $Out "AndroidDev"
   Reset-AndroidIfFlavorChanged "Development" "full"
   Run-Uat ($common + @("-platform=Android", "-cookflavor=ASTC", "-package", "-archivedirectory=$dir")) (Join-Path $Out "android_dev_build.log")
-  Copy-Item (Join-Path $dir "PuzzleGame5x5-arm64.apk") (Join-Path $Out "PuzzleMagic_Android_test.apk") -Force
-  Write-Host "APK: $(Join-Path $Out 'PuzzleMagic_Android_test.apk')"
+  Copy-Item (Join-Path $dir "PuzzleGame5x5-arm64.apk") (Join-Path $Out "WyrdHands_Android_test.apk") -Force
+  Write-Host "APK: $(Join-Path $Out 'WyrdHands_Android_test.apk')"
 }
 Write-Host "done"
