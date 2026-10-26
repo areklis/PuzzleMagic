@@ -1,4 +1,4 @@
-# Puzzle Magic
+# Wyrd Hands
 
 A gothic 8×8 block puzzle with a Lovecraftian edge, made in Unreal Engine 5.8 with C++. Drag pieces onto the board and build routes across the board in a candle-lit cathedral that darkens and flickers as your luck runs out. It is a landscape-only game for iPhone and is developed and played on Windows.
 

@@ -649,9 +649,9 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		break;
 	case EPuzzleCard::Menu:
 	{
-		Add(MakeText(TEXT("Puzzle"), true, 84.f, Gold, 6.f));
-		Add(MakeText(TEXT("Magic"), true, 108.f, Gold, 7.f), -30.f);
-		Add(MakeText(PuzzleStyle::HasCathedral() ? TEXT("a gothic block puzzle") : TEXT("a route puzzle"), false, 32.f, Lavender, 3.f), -6.f);
+		Add(MakeText(TEXT("Wyrd"), true, 84.f, Gold, 6.f));
+		Add(MakeText(TEXT("Hands"), true, 108.f, Gold, 7.f), -30.f);
+		Add(MakeText(PuzzleStyle::HasCathedral() ? TEXT("a dark folklore tile game") : TEXT("a route puzzle"), false, 32.f, Lavender, 3.f), -6.f);
 
 		if (PuzzleDemo::IsDemo())
 		{
@@ -1898,7 +1898,7 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	{
 		// The lesson caption does the talking.
 	}
-	else if (GameMode->bAutoPlayEnabled)
+	else if (GameMode->bAutoPlayEnabled && !FParse::Param(FCommandLine::Get(), TEXT("cleanframe"))) // -cleanframe: no DEMO hint in recordings
 	{
 #if PLATFORM_IOS || PLATFORM_ANDROID
 		Hint = TEXT("DEMO - the computer is playing");

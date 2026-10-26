@@ -65,7 +65,7 @@ void APuzzleGameMode::StartLessons()
 	FParse::Value(FCommandLine::Get(), TEXT("lessonstart="), StartDelay);
 	Later(StartDelay, [this]()
 	{
-		UE_LOG(LogTemp, Display, TEXT("PuzzleLessons: first lesson"));
+		UE_LOG(LogTemp, Display, TEXT("PuzzleLessons: first lesson frame=%d"), CapturedFrames);
 		RunLessonStep();
 	});
 }
@@ -90,15 +90,20 @@ void APuzzleGameMode::BuildLessons()
 	using namespace PuzzleLessons;
 	LessonSteps.Reset();
 
+	// Every caption and marker is logged with the frame it appears on (the -captureframes frame counter), so a video
+	// maker can draw its own captions from the log. -nocaption leaves the in-game caption panel out of the frames.
 	auto Caption = [this](int32 Number, const TCHAR* Title, const TCHAR* Body)
 	{
-		if (UPuzzleHUDWidget* UI = GetUI())
+		UE_LOG(LogTemp, Display, TEXT("PuzzleCaption|%d|%d|%d|%s|%s"), CapturedFrames, Number, Count, Title, *FString(Body).Replace(TEXT("\n"), TEXT(" ")));
+		static const bool bNoCaption = FParse::Param(FCommandLine::Get(), TEXT("nocaption"));
+		if (UPuzzleHUDWidget* UI = GetUI(); UI && !bNoCaption)
 		{
 			UI->ShowLessonCaption(Number, Count, Title, Body);
 		}
 	};
 	auto Mark = [this](int32 X, int32 Y, const TCHAR* Label, const FLinearColor& Color, float Life)
 	{
+		UE_LOG(LogTemp, Display, TEXT("PuzzleMark|%d|%d|%d|%s|%.2f"), CapturedFrames, X, Y, Label, Life);
 		if (UPuzzleHUDWidget* UI = GetUI())
 		{
 			UI->ShowLessonMarker(GridManager->GetWorldLocationForCell(X, Y) + FVector(0.f, 0.f, 75.f), Label, Color, Life);
@@ -327,6 +332,6 @@ void APuzzleGameMode::BuildLessons()
 		return 6.f; });
 	// The last caption stays up (and lesson mode on, so no "no room" hint shows over it).
 	Step([=, this]() {
-		UE_LOG(LogTemp, Display, TEXT("PuzzleLessons: done"));
+		UE_LOG(LogTemp, Display, TEXT("PuzzleLessons: done frame=%d"), CapturedFrames);
 		return -1.f; });
 }
