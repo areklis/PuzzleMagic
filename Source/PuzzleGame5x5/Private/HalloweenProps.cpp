@@ -1,4 +1,6 @@
 #include "HalloweenProps.h"
+#include "PuzzleLite.h"
+#include "PuzzleStyle.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -59,7 +61,17 @@ void AHalloweenProps::BeginPlay()
 	BatMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_BatSilhouette.M_BatSilhouette"));
 	FacingCamera = FRotationMatrix::MakeFromZX(TowardCamera, FVector(1.f, 0.f, 0.f)).Rotator();
 
-	BuildAll();
+	bLite = PuzzleLite::IsLite();
+	if (bLite)
+	{
+		BuildLite(); // (without props this is only the picture, or nothing at all for a scene made of real geometry)
+		return;
+	}
+	RestoreAfterLite();
+	if (PuzzleStyle::HasProps())
+	{
+		BuildAll();
+	}
 }
 
 void AHalloweenProps::BuildAll()
@@ -228,6 +240,15 @@ void AHalloweenProps::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	Time += DeltaTime;
+	if (bLite)
+	{
+		TickLite(DeltaTime);
+		return;
+	}
+	if (!PuzzleStyle::HasProps())
+	{
+		return; // no cauldrons or bats to fit or animate
+	}
 	if (Time >= NextFitCheck)
 	{
 		NextFitCheck = Time + 0.5f;

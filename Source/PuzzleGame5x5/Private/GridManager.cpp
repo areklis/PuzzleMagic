@@ -39,6 +39,12 @@ namespace BoardLayout
 	const FMarble SlotIndigo { FLinearColor(0.05f, 0.04f, 0.15f), FLinearColor(0.45f, 0.38f, 0.75f), 0.45f, 0.07f };
 	const FMarble SlotBurgundy { FLinearColor(0.12f, 0.018f, 0.04f), FLinearColor(0.65f, 0.28f, 0.34f), 0.45f, 0.07f };
 	// Rougher than the board so the key light doesn't flare off the tray.
+	// The Desk theme's plain graphite surfaces (no veins), the cells still alternating light and dark.
+	const FMarble DeskFrame { FLinearColor(0.045f, 0.047f, 0.05f), FLinearColor(0.045f, 0.047f, 0.05f), 0.f, 0.45f };
+	const FMarble DeskPanel { FLinearColor(0.02f, 0.022f, 0.025f), FLinearColor(0.02f, 0.022f, 0.025f), 0.f, 0.5f };
+	const FMarble DeskSlotLight { FLinearColor(0.085f, 0.088f, 0.095f), FLinearColor(0.085f, 0.088f, 0.095f), 0.f, 0.5f };
+	const FMarble DeskSlotDark { FLinearColor(0.055f, 0.058f, 0.064f), FLinearColor(0.055f, 0.058f, 0.064f), 0.f, 0.5f };
+	const FMarble DeskTray { FLinearColor(0.09f, 0.085f, 0.08f), FLinearColor(0.09f, 0.085f, 0.08f), 0.f, 0.55f };
 	const FMarble TrayStone { FLinearColor(0.025f, 0.022f, 0.03f), FLinearColor(0.4f, 0.3f, 0.15f), 0.3f, 0.6f };
 	const FLinearColor ReserveBezel(0.75f, 0.55f, 1.f);
 
@@ -151,7 +157,8 @@ void AGridManager::BuildBoardVisuals()
 	Frame.CornerRadius = 44.f;
 	Frame.Height = FrameHeight;
 	Frame.Bevel = 8.f;
-	AddSection(0, ToonMesh::BuildBlock(Frame), Marble(FrameStone));
+	const bool bPlain = PuzzleStyle::PlainBoard();
+	AddSection(0, ToonMesh::BuildBlock(Frame), Marble(bPlain ? DeskFrame : FrameStone));
 	AddSection(1, ToonMesh::BuildOutlineHull(Frame, 5.f), BezelMaterial);
 
 	ToonMesh::FBlockParams PanelBlock;
@@ -161,7 +168,7 @@ void AGridManager::BuildBoardVisuals()
 	PanelBlock.Bevel = 4.f;
 	ToonMesh::FBuffers PanelBuffers;
 	PanelBuffers.Append(ToonMesh::BuildBlock(PanelBlock), FVector(0.f, 0.f, FrameHeight));
-	AddSection(2, PanelBuffers, Marble(PanelMarble));
+	AddSection(2, PanelBuffers, Marble(bPlain ? DeskPanel : PanelMarble));
 
 	// All 64 slots merged into two sections (a checkerboard).
 	ToonMesh::FBlockParams Slot;
@@ -183,8 +190,8 @@ void AGridManager::BuildBoardVisuals()
 			(bLightSlot ? LightSlots : DarkSlots).Append(SlotBlock, Offset);
 		}
 	}
-	AddSection(3, LightSlots, Marble(SlotIndigo));
-	AddSection(4, DarkSlots, Marble(SlotBurgundy));
+	AddSection(3, LightSlots, Marble(bPlain ? DeskSlotLight : SlotIndigo));
+	AddSection(4, DarkSlots, Marble(bPlain ? DeskSlotDark : SlotBurgundy));
 
 	ToonMesh::FBlockParams TrayBlock;
 	TrayBlock.HalfExtent = FVector2D(TrayPanelHalf, TrayPanelHalf);
@@ -196,12 +203,16 @@ void AGridManager::BuildBoardVisuals()
 	ToonMesh::FBuffers TrayBodies, TrayHulls, ReserveHull;
 	for (int32 SlotIndex = 0; SlotIndex < SlotCount; ++SlotIndex)
 	{
+		if (SlotIndex == ReserveSlot && !bHoldEnabled)
+		{
+			continue;
+		}
 		FVector Offset = GetTrayAnchorWorldLocation(SlotIndex) - GetActorLocation();
 		Offset.Z = 0.f;
 		TrayBodies.Append(TrayBody, Offset);
 		(SlotIndex == ReserveSlot ? ReserveHull : TrayHulls).Append(TrayHull, Offset);
 	}
-	AddSection(5, TrayBodies, Marble(TrayStone));
+	AddSection(5, TrayBodies, Marble(bPlain ? DeskTray : TrayStone));
 	AddSection(6, TrayHulls, BezelMaterial);
 
 	// The reserve slot gets a violet-silver bezel so it reads as different from the three pieces.
@@ -705,8 +716,10 @@ void AGridManager::PopCells(const TArray<int32>& Indices, const FVector2D& Centr
 		}
 		// A bonus tile plays its own clear first (potion drains or fills, pumpkin swells), then bursts.
 		const bool bBonusTile = BonusKind != EPuzzleBonus::None;
-		const float BurstDelay = PopDelay + (bBonusTile ? 0.9f : 0.f);
-		if (bBonusTile)
+		// (themes without props have no such animation: a bonus tile pops like any other)
+		const bool bBonusAnim = bBonusTile && PuzzleStyle::HasProps();
+		const float BurstDelay = PopDelay + (bBonusAnim ? 0.9f : 0.f);
+		if (bBonusAnim)
 		{
 			Tile->PlayBonusClear(PopDelay, BonusKind == EPuzzleBonus::Basic ? 3.2f : 1.f);
 		}
@@ -1082,13 +1095,17 @@ FClearResult AGridManager::CheckAndClearLines(float ClearDelay)
 			}
 			FX->AddStream(Points, Color, ClearDelay, FlowSpeed);
 		};
-		for (const FRouteInfo& Info : Routes)
+		// The glowing streams along a cleared route belong to the themes with props (Halloween).
+		if (PuzzleStyle::HasProps())
 		{
-			StreamAlong(Info.Cells, FLinearColor(0.45f, 1.0f, 0.05f) * 1.7f, true);
-		}
-		for (const FBonusEvent& Event : Bonuses)
-		{
-			StreamAlong(Event.Cells, PuzzleTypes::BonusToColor(Event.bLinked ? EPuzzleBonus::Outgoing : Event.Kind) * 1.6f, false);
+			for (const FRouteInfo& Info : Routes)
+			{
+				StreamAlong(Info.Cells, FLinearColor(0.45f, 1.0f, 0.05f) * 1.7f, true);
+			}
+			for (const FBonusEvent& Event : Bonuses)
+			{
+				StreamAlong(Event.Cells, PuzzleTypes::BonusToColor(Event.bLinked ? EPuzzleBonus::Outgoing : Event.Kind) * 1.6f, false);
+			}
 		}
 		for (int32 Index : Circuits)
 		{
@@ -1237,6 +1254,10 @@ int32 AGridManager::FindTraySlotAt(const FVector& WorldPoint) const
 
 bool AGridManager::IsOverReserve(const FVector& WorldPoint) const
 {
+	if (!bHoldEnabled)
+	{
+		return false;
+	}
 	const FVector Delta = WorldPoint - GetTrayAnchorWorldLocation(ReserveSlot);
 	return FMath::Abs(Delta.X) <= BoardLayout::TrayPanelHalf && FMath::Abs(Delta.Y) <= BoardLayout::TrayPanelHalf;
 }
@@ -1264,10 +1285,106 @@ void AGridManager::RefillTrayIfEmpty()
 		}
 	}
 
+	if (CuratedBuckets.Num() > 0)
+	{
+		if (NextBucket >= CuratedBuckets.Num() && CuratedAfter == ECampaignTrayAfter::Loop)
+		{
+			NextBucket = 0;
+		}
+		if (NextBucket < CuratedBuckets.Num())
+		{
+			// The next bucket: the slots beyond its pieces stay empty.
+			const TArray<FPuzzlePieceShape>& Bucket = CuratedBuckets[NextBucket++];
+			for (int32 SlotIndex = 0; SlotIndex < TraySize && SlotIndex < Bucket.Num(); ++SlotIndex)
+			{
+				Tray[SlotIndex] = Bucket[SlotIndex];
+				TraySlotUsed[SlotIndex] = false;
+			}
+			return;
+		}
+		if (CuratedAfter == ECampaignTrayAfter::End)
+		{
+			return; // out of pieces: the tray stays bare
+		}
+	}
+
 	for (int32 SlotIndex = 0; SlotIndex < TraySize; ++SlotIndex)
 	{
 		Tray[SlotIndex] = PieceLibrary::MakeRandomPieceRandomColor();
 		TraySlotUsed[SlotIndex] = false;
+	}
+}
+
+void AGridManager::SetCuratedTray(const TArray<TArray<FPuzzlePieceShape>>& Buckets, ECampaignTrayAfter After, const TArray<TArray<FPuzzlePieceShape>>& RerollBuckets, ECampaignTrayAfter AfterReroll)
+{
+	CuratedBuckets = Buckets;
+	CuratedAfter = After;
+	NextBucket = 0;
+	CuratedRerollBuckets = RerollBuckets;
+	RerollAfter = AfterReroll;
+	NextRerollBucket = 0;
+}
+
+void AGridManager::ClearCuratedTray()
+{
+	CuratedBuckets.Reset();
+	CuratedAfter = ECampaignTrayAfter::Random;
+	NextBucket = 0;
+	CuratedRerollBuckets.Reset();
+	RerollAfter = ECampaignTrayAfter::Random;
+	NextRerollBucket = 0;
+}
+
+bool AGridManager::IsOutOfCuratedPieces() const
+{
+	if (CuratedBuckets.Num() == 0 || CuratedAfter != ECampaignTrayAfter::End || NextBucket < CuratedBuckets.Num())
+	{
+		return false;
+	}
+	for (int32 SlotIndex = 0; SlotIndex < SlotCount; ++SlotIndex) // the hold slot counts: a parked piece is still to be played
+	{
+		if (!TraySlotUsed[SlotIndex])
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void AGridManager::PlaceFixedTile(int32 X, int32 Y, EPuzzleTileColor Color, EPuzzleDir Dir)
+{
+	if (!IsValidCoord(X, Y) || Filled[Y * GridWidth + X])
+	{
+		return;
+	}
+	const int32 Index = Y * GridWidth + X;
+	Filled[Index] = true;
+	CellColors[Index] = Color;
+	CellDirs[Index] = Dir;
+	CellBonus[Index] = 0;
+	if (APuzzleTile* Tile = SpawnTile(GetWorldLocationForCell(X, Y), Color, Dir, 1.f))
+	{
+		Tile->MoveToPosition(X, Y);
+		CellVisuals[Index] = Tile;
+	}
+}
+
+void AGridManager::PlaceFixedBonus(int32 X, int32 Y, EPuzzleBonus Kind)
+{
+	if (!IsValidCoord(X, Y) || Filled[Y * GridWidth + X])
+	{
+		return;
+	}
+	const int32 Index = Y * GridWidth + X;
+	Filled[Index] = true;
+	CellColors[Index] = EPuzzleTileColor::Red;
+	CellDirs[Index] = EPuzzleDir::Up;
+	CellBonus[Index] = static_cast<uint8>(Kind);
+	if (APuzzleTile* Tile = SpawnTile(GetWorldLocationForCell(X, Y), EPuzzleTileColor::Red, EPuzzleDir::Up, 1.f))
+	{
+		Tile->SetBonus(Kind);
+		Tile->MoveToPosition(X, Y);
+		CellVisuals[Index] = Tile;
 	}
 }
 
@@ -1284,10 +1401,36 @@ void AGridManager::ConsumeTraySlot(int32 SlotIndex)
 void AGridManager::RerollTray()
 {
 	// A full refresh: all three tray slots get new pieces, however many were still unplayed (the hold slot is kept).
+	// A step with preset reroll buckets deals the next one in order; otherwise the pieces are random.
+	const TArray<FPuzzlePieceShape>* Preset = nullptr;
+	if (CuratedRerollBuckets.Num() > 0)
+	{
+		if (NextRerollBucket >= CuratedRerollBuckets.Num() && RerollAfter == ECampaignTrayAfter::Loop)
+		{
+			NextRerollBucket = 0;
+		}
+		if (NextRerollBucket < CuratedRerollBuckets.Num())
+		{
+			Preset = &CuratedRerollBuckets[NextRerollBucket++];
+		}
+	}
 	for (int32 SlotIndex = 0; SlotIndex < TraySize; ++SlotIndex)
 	{
-		Tray[SlotIndex] = PieceLibrary::MakeRandomPieceRandomColor();
-		TraySlotUsed[SlotIndex] = false;
+		if (Preset)
+		{
+			// Slots beyond the bucket's pieces stay empty.
+			const bool bHasPiece = SlotIndex < Preset->Num();
+			if (bHasPiece)
+			{
+				Tray[SlotIndex] = (*Preset)[SlotIndex];
+			}
+			TraySlotUsed[SlotIndex] = !bHasPiece;
+		}
+		else
+		{
+			Tray[SlotIndex] = PieceLibrary::MakeRandomPieceRandomColor();
+			TraySlotUsed[SlotIndex] = false;
+		}
 	}
 	RefreshTrayVisuals();
 
@@ -1350,7 +1493,7 @@ bool AGridManager::DropStrayTile(FIntPoint& OutCell)
 
 bool AGridManager::ParkPiece(int32 SlotIndex)
 {
-	if (SlotIndex < 0 || SlotIndex >= TraySize || TraySlotUsed[SlotIndex])
+	if (!bHoldEnabled || SlotIndex < 0 || SlotIndex >= TraySize || TraySlotUsed[SlotIndex])
 	{
 		return false;
 	}

@@ -53,7 +53,7 @@ void APuzzleGameMode::StartLessons()
 	GridManager->bAutoRefillTray = false;
 	PuzzleManager->bLessonMode = true;
 	PuzzleManager->SetExtrasEnabled(true);
-	PuzzleManager->bBonusTilesEnabled = true;
+	PuzzleManager->SetBonusTilesEnabled(true);
 	GridManager->SetGridSize(BoardSide, BoardSide);
 	ReframeCamera();
 	StartEndless();
