@@ -19,7 +19,8 @@ namespace BoardLayout
 	constexpr float FrameHeight = 18.f;
 	constexpr float PanelHeight = 8.f;
 	constexpr float SlotHalf = 41.f;
-	constexpr float SlotHeight = 2.f;
+	// Tall enough that each cell reads as a raised stone with a bevel, not a painted square.
+	constexpr float SlotHeight = 6.f;
 	constexpr float TileBaseZ = FrameHeight + PanelHeight + SlotHeight;
 
 	// Tray row below the board (screen-down is world +Y): three pieces + the reserve.
@@ -32,10 +33,11 @@ namespace BoardLayout
 
 	// Marble surfaces: base colour, vein colour, vein strength, roughness.
 	struct FMarble { FLinearColor Base; FLinearColor Vein; float VeinStrength; float Roughness; };
-	const FMarble FrameStone { FLinearColor(0.03f, 0.028f, 0.035f), FLinearColor(0.55f, 0.38f, 0.12f), 0.5f, 0.35f };
-	const FMarble PanelMarble { FLinearColor(0.012f, 0.012f, 0.015f), FLinearColor(0.35f, 0.33f, 0.3f), 0.35f, 0.06f };
-	const FMarble SlotIndigo { FLinearColor(0.04f, 0.035f, 0.11f), FLinearColor(0.4f, 0.35f, 0.65f), 0.4f, 0.15f };
-	const FMarble SlotBurgundy { FLinearColor(0.09f, 0.015f, 0.03f), FLinearColor(0.55f, 0.25f, 0.3f), 0.4f, 0.15f };
+	// Polished stone: low roughness so the candles, the bats and the tiles show as reflections (ανταύγειες).
+	const FMarble FrameStone { FLinearColor(0.03f, 0.028f, 0.035f), FLinearColor(0.55f, 0.38f, 0.12f), 0.5f, 0.2f };
+	const FMarble PanelMarble { FLinearColor(0.012f, 0.012f, 0.015f), FLinearColor(0.35f, 0.33f, 0.3f), 0.35f, 0.04f };
+	const FMarble SlotIndigo { FLinearColor(0.05f, 0.04f, 0.15f), FLinearColor(0.45f, 0.38f, 0.75f), 0.45f, 0.07f };
+	const FMarble SlotBurgundy { FLinearColor(0.12f, 0.018f, 0.04f), FLinearColor(0.65f, 0.28f, 0.34f), 0.45f, 0.07f };
 	// Rougher than the board so the key light doesn't flare off the tray.
 	const FMarble TrayStone { FLinearColor(0.025f, 0.022f, 0.03f), FLinearColor(0.4f, 0.3f, 0.15f), 0.3f, 0.6f };
 	const FLinearColor ReserveBezel(0.75f, 0.55f, 1.f);
@@ -166,7 +168,7 @@ void AGridManager::BuildBoardVisuals()
 	Slot.HalfExtent = FVector2D(SlotHalf, SlotHalf);
 	Slot.CornerRadius = 12.f;
 	Slot.Height = SlotHeight;
-	Slot.Bevel = 1.5f;
+	Slot.Bevel = 3.f;
 	Slot.CornerSegments = 3;
 	Slot.BevelSegments = 1;
 	const ToonMesh::FBuffers SlotBlock = ToonMesh::BuildBlock(Slot);
@@ -341,6 +343,12 @@ bool AGridManager::PlacePieceAt(const FPuzzlePieceShape& Shape, int32 OriginX, i
 		}
 	}
 
+	LastPlaceCentroid = FVector::ZeroVector;
+	for (const FIntPoint& Cell : Shape.Cells)
+	{
+		LastPlaceCentroid += GetWorldLocationForCell(OriginX + Cell.X, OriginY + Cell.Y);
+	}
+	LastPlaceCentroid /= FMath::Max(Shape.Cells.Num(), 1);
 	return true;
 }
 
@@ -967,6 +975,27 @@ bool AGridManager::SpawnBonusTile(EPuzzleBonus Kind, FIntPoint& OutCell)
 	return true;
 }
 
+bool AGridManager::PlaceBonusAt(EPuzzleBonus Kind, int32 X, int32 Y)
+{
+	if (!IsValidCoord(X, Y) || Filled[Y * GridWidth + X])
+	{
+		return false;
+	}
+	const int32 Index = Y * GridWidth + X;
+	Filled[Index] = true;
+	CellColors[Index] = EPuzzleTileColor::Red;
+	CellDirs[Index] = EPuzzleDir::Up;
+	CellBonus[Index] = static_cast<uint8>(Kind);
+	if (APuzzleTile* Tile = SpawnTile(GetWorldLocationForCell(X, Y), EPuzzleTileColor::Red, EPuzzleDir::Up, 1.f))
+	{
+		Tile->SetBonus(Kind);
+		Tile->MoveToPosition(X, Y);
+		Tile->PlayArrive(Tile->GetActorLocation() + FVector(0.f, 0.f, 420.f), 1.25f, 0.45f, 0.f, 0.f);
+		CellVisuals[Index] = Tile;
+	}
+	return true;
+}
+
 FClearResult AGridManager::CheckAndClearLines(float ClearDelay)
 {
 	FClearResult Result;
@@ -1223,6 +1252,10 @@ FBox2D AGridManager::GetContentBounds() const
 
 void AGridManager::RefillTrayIfEmpty()
 {
+	if (!bAutoRefillTray)
+	{
+		return;
+	}
 	for (int32 SlotIndex = 0; SlotIndex < TraySize; ++SlotIndex)
 	{
 		if (!TraySlotUsed[SlotIndex])

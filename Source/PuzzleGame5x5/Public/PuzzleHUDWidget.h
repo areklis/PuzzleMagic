@@ -34,7 +34,8 @@ enum class EPuzzleCard : uint8
 	Options,
 	Packet,   // Trick or treat?
 	Treat,    // the treat shop
-	Trick     // the wheel
+	Trick,    // the wheel
+	Riddle    // a folklore question
 };
 
 // Buttons never take keyboard focus, so game keys keep reaching the player controller after a click.
@@ -85,6 +86,12 @@ public:
 	// Opens the wheel card and spins it to Segment; it calls APuzzleGameMode::FinishTrick when it stops.
 	void ShowWheel(int32 Segment);
 	void ShowTrickResult(int32 Segment, const FString& Line);
+	// The riddle card turns to its answer: the right one lit, the tale told under it.
+	void ShowRiddleResult(bool bRight);
+	// How-to-play lessons: a caption panel beside the board, and labels pinned over cells of the board.
+	void ShowLessonCaption(int32 Number, int32 Count, const FString& Title, const FString& Body);
+	void HideLessonCaption();
+	void ShowLessonMarker(const FVector& World, const FString& Label, const FLinearColor& Color, float Life);
 	void ResetRound();
 
 	// The "How to play" pages, from Page (0-based).
@@ -104,7 +111,9 @@ private:
 		ActPause, ActResume, ActTakeOver, ActStartDemo, ActCourses, ActOptions, ActToggleRelics, ActToggleBonus,
 		ActCourse,  // Param = width * 10 + height
 		ActPacket, ActTreat, ActTrick, ActPacketLater,
-		ActBuyTreat // Param = offer index
+		ActBuyTreat, // Param = offer index
+		ActRiddle, ActRiddleDone,
+		ActAnswer   // Param = the answer's position on the card
 	};
 
 	void BuildTutorialPage();
@@ -138,7 +147,7 @@ private:
 		float Scale = 1.f;
 	};
 	void AddPopup(UWidget* Content, const FVector2D& ScreenFraction, float Life, float Scale = 1.f, float Delay = 0.f, float Rise = 60.f);
-	void AddWorldPopup(UWidget* Content, const FVector& World, float Life, float Scale = 1.f, float Delay = 0.f);
+	void AddWorldPopup(UWidget* Content, const FVector& World, float Life, float Scale = 1.f, float Delay = 0.f, float Rise = 90.f);
 	void TickPopups(float DeltaTime);
 
 	APuzzleGameMode* GetGameMode() const;
@@ -180,6 +189,10 @@ private:
 	UPROPERTY() TObjectPtr<class USizeBox> LuckFillBox;
 	UPROPERTY() TObjectPtr<UImage> LuckFill;
 	UPROPERTY() TObjectPtr<UTextBlock> HintText;
+	UPROPERTY() TObjectPtr<UWidget> LessonPanel;
+	UPROPERTY() TObjectPtr<UTextBlock> LessonStepText;
+	UPROPERTY() TObjectPtr<UTextBlock> LessonTitleText;
+	UPROPERTY() TObjectPtr<UTextBlock> LessonBodyText;
 	UPROPERTY() TObjectPtr<UTextBlock> HoldLabel;
 	UPROPERTY() TObjectPtr<UWidget> MenuButton;
 	UPROPERTY() TObjectPtr<UWidget> CardLayer;

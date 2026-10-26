@@ -22,7 +22,7 @@ public:
 	APuzzleTile();
 
 	// Distance from the actor origin (box centre) down to the tile's base, at scale 1.
-	static constexpr float HalfHeight = 13.f;
+	static constexpr float HalfHeight = 16.f;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Puzzle")
 	int32 GridX = 0;

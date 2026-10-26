@@ -3,7 +3,9 @@ param(
     [Parameter(Mandatory = $true)][string]$OutFile,
     [int]$Seconds = 80,
     [int]$Fps = 30,
-    [string]$StampFile = ""
+    [string]$StampFile = "",
+    [int]$CropW = 440,
+    [int]$CropH = 950
 )
 # Records a window's client area with PrintWindow (works while covered, never steals focus),
 # piping raw BGRA frames into ffmpeg. Frames are paced by the wall clock (a late capture is
@@ -62,5 +64,5 @@ public static class WinRec {
 "@
 $p = Get-Process -Id $ProcessId
 while ($p.MainWindowHandle -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 200; $p.Refresh() }
-$frames = [WinRec]::Run($p.MainWindowHandle, $OutFile, $Seconds, $Fps, 8, 31, 440, 950, $StampFile)
+$frames = [WinRec]::Run($p.MainWindowHandle, $OutFile, $Seconds, $Fps, 8, 31, $CropW, $CropH, $StampFile)
 Write-Output "frames $frames"

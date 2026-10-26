@@ -32,6 +32,10 @@ public:
 	UPROPERTY()
 	bool bSeenTutorial = false;
 
+	// The Trick-or-Treat riddles already asked, so none comes back until all have been.
+	UPROPERTY()
+	TArray<int32> SeenRiddles;
+
 	static UPuzzleSaveGame* LoadOrCreate();
 	void Save();
 };

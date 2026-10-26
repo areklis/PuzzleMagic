@@ -340,7 +340,7 @@ bool UPuzzleManager::IsStuck() const
 
 bool UPuzzleManager::IsGameOver() const
 {
-	if (!GridManager)
+	if (!GridManager || bLessonMode)
 	{
 		return false;
 	}

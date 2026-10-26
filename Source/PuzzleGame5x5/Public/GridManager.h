@@ -113,6 +113,8 @@ public:
 
 	int32 CountFilled() const;
 	FVector GetLastClearCentroid() const { return LastClearCentroid; }
+	// Where the last placed piece landed (the sound of the drop comes from there).
+	FVector GetLastPlaceCentroid() const { return LastPlaceCentroid; }
 
 	// Location of a tile's base (the board surface) at a cell.
 	FVector GetWorldLocationForCell(int32 X, int32 Y) const;
@@ -138,6 +140,10 @@ public:
 	TArray<bool> TraySlotUsed;
 
 	void RefillTrayIfEmpty();
+	// Off while the How-to-play lessons set the tray piece by piece (an empty tray then stays empty).
+	bool bAutoRefillTray = true;
+	// The lessons: a bonus tile of Kind placed on an exact cell (false if the cell is taken).
+	bool PlaceBonusAt(EPuzzleBonus Kind, int32 X, int32 Y);
 	void ConsumeTraySlot(int32 SlotIndex);
 	void RerollTray();
 	// Trick-or-Treat: puts Piece in the hold slot (whatever was there is gone), with the reroll's ring.
@@ -212,6 +218,7 @@ private:
 	TArray<TObjectPtr<APuzzleTile>> GhostTiles;
 
 	FVector LastClearCentroid = FVector::ZeroVector;
+	FVector LastPlaceCentroid = FVector::ZeroVector;
 
 	bool IsValidCoord(int32 X, int32 Y) const;
 

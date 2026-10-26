@@ -49,9 +49,14 @@ void APuzzleCameraPawn::BeginPlay()
 
 	// Storybook grade: richer colour, a touch more contrast, warm highlights over cool moonlit shadows.
 	PP.bOverride_ColorSaturation = true;
-	PP.ColorSaturation = FVector4(1.15f, 1.15f, 1.15f, 1.f);
+	PP.ColorSaturation = FVector4(1.3f, 1.3f, 1.3f, 1.f);
 	PP.bOverride_ColorContrast = true;
-	PP.ColorContrast = FVector4(1.08f, 1.08f, 1.08f, 1.f);
+	PP.ColorContrast = FVector4(1.12f, 1.12f, 1.12f, 1.f);
+	// A soft bloom so candle glints and glossy reflections glow a little.
+	PP.bOverride_BloomIntensity = true;
+	PP.BloomIntensity = 0.85f;
+	PP.bOverride_BloomThreshold = true;
+	PP.BloomThreshold = 0.9f;
 	PP.bOverride_ColorGainHighlights = true;
 	PP.ColorGainHighlights = FVector4(1.04f, 1.f, 0.94f, 1.f);
 	PP.bOverride_ColorGainShadows = true;

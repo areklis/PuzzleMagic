@@ -20,6 +20,8 @@ public class PuzzleGame5x5 : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"SDL3",
+			"RenderCore",
+			"RHI",
 			"ProceduralMeshComponent",
 			"RealtimeMeshComponent",
 			"MeshOptimizer",

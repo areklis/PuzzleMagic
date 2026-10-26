@@ -34,6 +34,9 @@ public:
 	bool bLuckEnabled = false;
 	void SetExtrasEnabled(bool bOn) { bComboEnabled = bOn; bRelicsEnabled = bOn; bLuckEnabled = bOn; }
 
+	// The How-to-play lessons empty the tray on purpose: the round never ends while they run.
+	bool bLessonMode = false;
+
 	// Play option "Bonus tiles". Stored here; the bonus tiles themselves come in a later step.
 	bool bBonusTilesEnabled = false;
 

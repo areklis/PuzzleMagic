@@ -20,6 +20,15 @@
 #include "Misc/Paths.h"
 #include "Components/AudioComponent.h"
 #include "AudioMixerBlueprintLibrary.h"
+#include "UnrealClient.h"
+#include "HAL/FileManager.h"
+#include "AudioDevice.h"
+#include "Misc/FileHelper.h"
+#include "Misc/ScopeLock.h"
+#include "Sound/SoundAttenuation.h"
+#include "Camera/PlayerCameraManager.h"
+
+namespace PhoneBench { void Start(); }
 
 APuzzleGameMode::APuzzleGameMode()
 {
@@ -47,16 +56,82 @@ APuzzleGameMode::APuzzleGameMode()
 	MusicSound = MusicFinder.Object;
 }
 
+namespace
+{
+	// Collects the main submix's output, buffer by buffer, and writes it as a 16-bit WAV.
+	class FPuzzleMixCapture : public ISubmixBufferListener
+	{
+	public:
+		virtual void OnNewSubmixBuffer(const USoundSubmix*, float* AudioData, int32 NumSamples, int32 NumChannels, const int32 SampleRate, double) override
+		{
+			FScopeLock Lock(&Guard);
+			Channels = NumChannels;
+			Rate = SampleRate;
+			Samples.Append(AudioData, NumSamples);
+		}
+		virtual bool IsRenderingAudio() const override { return true; }
+
+		bool WriteWav(const FString& Path)
+		{
+			FScopeLock Lock(&Guard);
+			if (Channels <= 0 || Samples.Num() == 0)
+			{
+				return false;
+			}
+			TArray<uint8> Bytes;
+			auto Put32 = [&Bytes](uint32 V) { Bytes.Append(reinterpret_cast<const uint8*>(&V), 4); };
+			auto Put16 = [&Bytes](uint16 V) { Bytes.Append(reinterpret_cast<const uint8*>(&V), 2); };
+			const uint32 DataSize = Samples.Num() * 2;
+			Bytes.Append(reinterpret_cast<const uint8*>("RIFF"), 4); Put32(36 + DataSize);
+			Bytes.Append(reinterpret_cast<const uint8*>("WAVEfmt "), 8); Put32(16); Put16(1); Put16(Channels);
+			Put32(Rate); Put32(Rate * Channels * 2); Put16(Channels * 2); Put16(16);
+			Bytes.Append(reinterpret_cast<const uint8*>("data"), 4); Put32(DataSize);
+			for (const float Sample : Samples)
+			{
+				Put16(static_cast<uint16>(static_cast<int16>(FMath::Clamp(Sample, -1.f, 1.f) * 32767.f)));
+			}
+			return FFileHelper::SaveArrayToFile(Bytes, *Path);
+		}
+
+	private:
+		FCriticalSection Guard;
+		TArray<float> Samples;
+		int32 Channels = 0;
+		int32 Rate = 48000;
+	};
+}
+
 void APuzzleGameMode::StartAudioRecording(float Seconds)
 {
 	// The engine mutes an unfocused window (UnfocusedVolumeMultiplier = 0), which would silence the capture.
 	FApp::SetUnfocusedVolumeMultiplier(1.f);
-	UAudioMixerBlueprintLibrary::StartRecordingOutput(this, Seconds);
+	FAudioDevice* AudioDevice = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr;
+	if (FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio")) && AudioDevice)
+	{
+		MixCapture = MakeShared<FPuzzleMixCapture, ESPMode::ThreadSafe>();
+		AudioDevice->RegisterSubmixBufferListener(MixCapture.ToSharedRef(), AudioDevice->GetMainSubmixObject());
+	}
+	else
+	{
+		UAudioMixerBlueprintLibrary::StartRecordingOutput(this, Seconds);
+	}
 	UE_LOG(LogTemp, Display, TEXT("PuzzleRecord: audio recording started (%.1f s)"), Seconds);
 	FTimerHandle Handle;
 	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this]()
 	{
-		UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, TEXT("demo_audio"), FPaths::ProjectSavedDir() / TEXT("Recording"));
+		if (MixCapture)
+		{
+			if (FAudioDevice* Device = GetWorld() ? GetWorld()->GetAudioDeviceRaw() : nullptr)
+			{
+				Device->UnregisterSubmixBufferListener(MixCapture.ToSharedRef(), Device->GetMainSubmixObject());
+			}
+			static_cast<FPuzzleMixCapture*>(MixCapture.Get())->WriteWav(FPaths::ProjectSavedDir() / TEXT("Recording") / TEXT("demo_audio.wav"));
+			MixCapture.Reset();
+		}
+		else
+		{
+			UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, TEXT("demo_audio"), FPaths::ProjectSavedDir() / TEXT("Recording"));
+		}
 		UE_LOG(LogTemp, Display, TEXT("PuzzleRecord: audio saved"));
 		if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
 		{
@@ -65,9 +140,43 @@ void APuzzleGameMode::StartAudioRecording(float Seconds)
 	}), Seconds, false);
 }
 
+void APuzzleGameMode::StartFrameCapture(const FString& Dir)
+{
+	IFileManager::Get().MakeDirectory(*Dir, true);
+	UE_LOG(LogTemp, Display, TEXT("PuzzleRecord: capturing every frame to %s"), *Dir);
+	// One request per engine frame; the viewport takes it while drawing that same frame (with the UMG on top).
+	FrameCaptureTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Dir](float)
+	{
+		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/f_%06d.png"), *Dir, CapturedFrames++), true, false);
+		return true;
+	}));
+}
+
+void APuzzleGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (FrameCaptureTicker.IsValid())
+	{
+		FTSTicker::RemoveTicker(FrameCaptureTicker);
+		FrameCaptureTicker.Reset();
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
 void APuzzleGameMode::StartPlay()
 {
 	Super::StartPlay();
+
+	// Stereo for the board's sounds: spatialised (panned by direction) but never quieter with distance.
+	SfxPanning = NewObject<USoundAttenuation>(this);
+	FSoundAttenuationSettings& Panning = SfxPanning->Attenuation;
+	Panning.bAttenuate = false;
+	Panning.bSpatialize = true;
+	Panning.SpatializationAlgorithm = ESoundSpatializationAlgorithm::SPATIALIZATION_Default;
+	Panning.bAttenuateWithLPF = false;
+	Panning.bEnableListenerFocus = false;
+	Panning.bEnableOcclusion = false;
+	// The stereo effects keep some width of their own around the point they pan to.
+	Panning.StereoSpread = 120.f;
 
 	SaveGame = UPuzzleSaveGame::LoadOrCreate();
 	PuzzleManager = NewObject<UPuzzleManager>(this);
@@ -93,7 +202,7 @@ void APuzzleGameMode::StartPlay()
 	if (SaveGame)
 	{
 		PuzzleManager->SetExtrasEnabled(SaveGame->bOptionRelics);
-		PuzzleManager->bBonusTilesEnabled = SaveGame->bOptionBonusTiles;
+		PuzzleManager->bBonusTilesEnabled = SaveGame->bOptionBonusTiles || FParse::Param(FCommandLine::Get(), TEXT("bonustiles"));
 	}
 
 	if (InputHandler)
@@ -142,7 +251,20 @@ void APuzzleGameMode::StartPlay()
 	{
 		StartAudioRecording(RecordSeconds);
 	}
-	if (FParse::Param(CommandLine, TEXT("demo")))
+	FString CaptureDir;
+	if (FParse::Value(CommandLine, TEXT("captureframes="), CaptureDir))
+	{
+		StartFrameCapture(CaptureDir);
+	}
+	if (FParse::Param(CommandLine, TEXT("benchlog")))
+	{
+		PhoneBench::Start();
+	}
+	if (FParse::Param(CommandLine, TEXT("lessons")))
+	{
+		StartLessons();
+	}
+	else if (FParse::Param(CommandLine, TEXT("demo")))
 	{
 		StartEndless();
 		SetAutoPlay(true);
@@ -207,6 +329,26 @@ void APuzzleGameMode::PlaySfx(USoundBase* Sound, float Volume, float Pitch) cons
 	{
 		UGameplayStatics::PlaySound2D(this, Sound, Volume * SfxVolume, Pitch);
 	}
+}
+
+void APuzzleGameMode::PlaySfxAt(USoundBase* Sound, const FVector& Where, float Volume, float Pitch) const
+{
+	const APlayerCameraManager* CameraManager = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	if (!Sound || !GridManager || !SfxPanning || !CameraManager)
+	{
+		PlaySfx(Sound, Volume, Pitch);
+		return;
+	}
+	// -1 at the board's left edge, +1 at its right edge; kept short of hard left/right so nothing sounds one-eared.
+	const float HalfWidth = FMath::Max(GridManager->GridWidth * GridManager->TileSpacing * 0.5f, 1.f);
+	const float Pan = FMath::Clamp((Where.X - GridManager->GetActorLocation().X) / HalfWidth, -1.f, 1.f) * 0.7f;
+	// Placed on a small circle in front of the listener at that angle (the camera is far away, so the board's real
+	// width would only make a few degrees of difference).
+	const FRotator View = CameraManager->GetCameraRotation();
+	const float Angle = FMath::DegreesToRadians(Pan * 70.f);
+	const FVector Source = CameraManager->GetCameraLocation()
+		+ (View.Vector() * FMath::Cos(Angle) + FRotationMatrix(View).GetUnitAxis(EAxis::Y) * FMath::Sin(Angle)) * 200.f;
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, Source, Volume * SfxVolume, Pitch, 0.f, SfxPanning);
 }
 
 void APuzzleGameMode::PlayNextTrack()
@@ -423,7 +565,7 @@ void APuzzleGameMode::RequestRelic(ERelic Relic)
 	{
 		if (PuzzleManager->UseReroll())
 		{
-			PlaySfx(RelicSound, 0.8f, 1.25f);
+			PlaySfx(RelicSound, 0.8f, 1.05f);
 			Haptic(0.3f, 0.15f);
 		}
 	}
@@ -441,7 +583,7 @@ void APuzzleGameMode::HandlePiecePlaced()
 	Later(AGridManager::ArriveDuration, [this]()
 	{
 		Haptic(0.3f, 0.12f);
-		PlaySfx(PlaceSound);
+		PlaySfxAt(PlaceSound, GridManager ? GridManager->GetLastPlaceCentroid() : FVector::ZeroVector);
 		Shake(1.5f);
 	});
 }
@@ -453,18 +595,19 @@ void APuzzleGameMode::HandleCleared(const FPuzzleClearEvent& Event)
 	{
 		const int32 Lines = Event.Result.Lines;
 		Haptic(Event.bHolyLight ? 0.9f : 0.45f + 0.15f * Lines, 0.3f);
+		// Each clear sounds from where it happened on the board.
 		if (Event.bHolyLight)
 		{
-			PlaySfx(HolySound);
+			PlaySfxAt(HolySound, Event.Centroid);
 		}
 		else
 		{
 			// The bell climbs a little with each combo step.
-			PlaySfx(ClearSound, 1.f, FMath::Pow(2.f, FMath::Clamp(Event.Combo - 1, 0, 7) / 12.f));
+			PlaySfxAt(ClearSound, Event.Centroid, 1.f, FMath::Pow(2.f, FMath::Clamp(Event.Combo - 1, 0, 7) / 24.f));
 		}
 		if (Event.Result.Bonuses.Num() > 0)
 		{
-			PlaySfx(HolySound, 0.7f, 1.3f);
+			PlaySfxAt(HolySound, Event.Centroid, 0.7f, 1.08f);
 		}
 		Shake(Event.bHolyLight ? 12.f : 5.f + 4.f * Lines);
 		if (UPuzzleHUDWidget* UI = GetUI())
@@ -512,7 +655,7 @@ void APuzzleGameMode::HandleBonusSpawned(FIntPoint Cell)
 	// Matches the drop of the tile in AGridManager::SpawnBonusTile.
 	Later(AGridManager::ArriveDuration + 0.6f + 0.45f, [this, Where]()
 	{
-		PlaySfx(RelicSound, 0.8f, 1.5f);
+		PlaySfx(RelicSound, 0.8f, 1.12f);
 		Haptic(0.3f, 0.15f);
 		if (UPuzzleHUDWidget* UI = GetUI())
 		{
@@ -570,7 +713,7 @@ void APuzzleGameMode::HandlePacketArrived()
 	// It knocks once the clear that earned it has played out.
 	Later(AGridManager::ArriveDuration + 1.0f, [this]()
 	{
-		PlaySfx(RelicSound, 0.9f, 0.7f);
+		PlaySfx(RelicSound, 0.9f, 0.8f);
 		Haptic(0.4f, 0.25f);
 		if (UPuzzleHUDWidget* UI = GetUI())
 		{
@@ -594,7 +737,7 @@ void APuzzleGameMode::OpenPacket()
 	{
 		InputHandler->CancelInteraction();
 	}
-	PlaySfx(RelicSound, 0.8f, 0.9f);
+	PlaySfx(RelicSound, 0.8f, 0.95f);
 	if (UPuzzleHUDWidget* UI = GetUI())
 	{
 		UI->ShowCard(EPuzzleCard::Packet);
@@ -635,7 +778,7 @@ void APuzzleGameMode::BuyTreat(int32 Offer)
 		}
 		TrickOrTreat->Consume();
 		ClosePacket();
-		PlaySfx(HolySound, 0.8f, 1.2f);
+		PlaySfx(HolySound, 0.8f, 1.04f);
 		Haptic(0.5f, 0.25f);
 		if (UPuzzleHUDWidget* UI = GetUI())
 		{
@@ -652,7 +795,7 @@ void APuzzleGameMode::ChooseTrick()
 	}
 	TrickOrTreat->Consume();
 	const int32 Segment = TrickOrTreat->SpinTrick();
-	PlaySfx(RelicSound, 0.8f, 1.4f);
+	PlaySfx(RelicSound, 0.8f, 1.1f);
 	if (UPuzzleHUDWidget* UI = GetUI())
 	{
 		UI->ShowWheel(Segment);
@@ -667,7 +810,7 @@ void APuzzleGameMode::FinishTrick(int32 Segment)
 	}
 	const bool bGood = UTrickOrTreat::IsGoodSegment(Segment);
 	const FString Line = TrickOrTreat->ApplyTrick(Segment);
-	PlaySfx(bGood ? HolySound : ComboLostSound, 0.9f, bGood ? 1.1f : 0.8f);
+	PlaySfx(bGood ? HolySound : ComboLostSound, 0.9f, bGood ? 1.02f : 0.85f);
 	Shake(bGood ? 4.f : 9.f);
 	Haptic(bGood ? 0.4f : 0.8f, 0.3f);
 	if (UPuzzleHUDWidget* UI = GetUI())
@@ -675,6 +818,46 @@ void APuzzleGameMode::FinishTrick(int32 Segment)
 		UI->ShowTrickResult(Segment, Line);
 	}
 	Later(1.8f, [this]() { ClosePacket(); });
+}
+
+void APuzzleGameMode::ChooseRiddle()
+{
+	if (!bPacketOpen || !TrickOrTreat)
+	{
+		return;
+	}
+	TrickOrTreat->Consume();
+	const bool bSaved = SaveGame && !bAutoPlayEnabled;
+	TrickOrTreat->StartRiddle(bSaved ? SaveGame->SeenRiddles : BotSeenRiddles);
+	if (bSaved)
+	{
+		SaveGame->Save();
+	}
+	PlaySfx(RelicSound, 0.8f, 0.95f);
+	if (UPuzzleHUDWidget* UI = GetUI())
+	{
+		UI->ShowCard(EPuzzleCard::Riddle);
+	}
+}
+
+void APuzzleGameMode::AnswerRiddle(int32 Position)
+{
+	if (!bPacketOpen || !TrickOrTreat || TrickOrTreat->GetChosenPosition() >= 0)
+	{
+		return;
+	}
+	const bool bRight = TrickOrTreat->AnswerRiddle(Position);
+	PlaySfx(bRight ? HolySound : ComboLostSound, 0.8f, bRight ? 1.02f : 0.9f);
+	Haptic(bRight ? 0.4f : 0.6f, 0.25f);
+	if (UPuzzleHUDWidget* UI = GetUI())
+	{
+		UI->ShowRiddleResult(bRight);
+	}
+}
+
+void APuzzleGameMode::FinishRiddle()
+{
+	ClosePacket();
 }
 
 void APuzzleGameMode::BotOpenPacket()
@@ -688,13 +871,21 @@ void APuzzleGameMode::BotOpenPacket()
 	{
 		return;
 	}
-	FString Choice;
-	FParse::Value(FCommandLine::Get(), TEXT("treatchoice="), Choice);
-	const bool bTreat = Choice.Equals(TEXT("treat"), ESearchCase::IgnoreCase) || (!Choice.Equals(TEXT("trick"), ESearchCase::IgnoreCase) && BotPackets % 2 == 0);
-	++BotPackets;
-	Later(1.4f, [this, bTreat]()
+	// 0 treat, 1 trick, 2 riddle: in turn, unless -treatchoice= picks one (a comma list such as riddle,trick is taken in turn).
+	FString ChoiceList;
+	FParse::Value(FCommandLine::Get(), TEXT("treatchoice="), ChoiceList);
+	TArray<FString> Choices;
+	ChoiceList.ParseIntoArray(Choices, TEXT(","));
+	int32 Door = BotPackets % 3;
+	if (Choices.Num() > 0)
 	{
-		if (bTreat)
+		const FString& Pick = Choices[BotPackets % Choices.Num()];
+		Door = Pick.Equals(TEXT("treat"), ESearchCase::IgnoreCase) ? 0 : Pick.Equals(TEXT("trick"), ESearchCase::IgnoreCase) ? 1 : 2;
+	}
+	++BotPackets;
+	Later(1.4f, [this, Door]()
+	{
+		if (Door == 0)
 		{
 			ChooseTreat();
 			// -treatoffer=N: which offer the bot buys (default the first).
@@ -702,9 +893,24 @@ void APuzzleGameMode::BotOpenPacket()
 			FParse::Value(FCommandLine::Get(), TEXT("treatoffer="), Offer);
 			Later(1.8f, [this, Offer]() { BuyTreat(Offer); });
 		}
-		else
+		else if (Door == 1)
 		{
 			ChooseTrick();
+		}
+		else
+		{
+			ChooseRiddle();
+			// The bot "reads" the question, knows the answer three times in four, then lets the tale be read.
+			Later(5.f, [this]()
+			{
+				if (!TrickOrTreat || !bPacketOpen)
+				{
+					return;
+				}
+				const int32 Right = TrickOrTreat->RightPosition();
+				AnswerRiddle(FMath::FRand() < 0.75f ? Right : (Right + 1 + FMath::RandRange(0, 2)) % 4);
+				Later(7.f, [this]() { if (bPacketOpen) { FinishRiddle(); } });
+			});
 		}
 	});
 }
@@ -730,7 +936,10 @@ void APuzzleGameMode::SetAutoPlay(bool bEnabled)
 	{
 		InputHandler->CancelInteraction();
 	}
-	GetWorldTimerManager().SetTimer(BotTimerHandle, this, &APuzzleGameMode::BotTick, BotMoveInterval, true);
+	// -botinterval=S: seconds between the bot's moves (a slower demo for recordings).
+	float Interval = BotMoveInterval;
+	FParse::Value(FCommandLine::Get(), TEXT("botinterval="), Interval);
+	GetWorldTimerManager().SetTimer(BotTimerHandle, this, &APuzzleGameMode::BotTick, FMath::Max(Interval, 0.2f), true);
 
 	// Take over from wherever the flow currently stands.
 	switch (Flow)

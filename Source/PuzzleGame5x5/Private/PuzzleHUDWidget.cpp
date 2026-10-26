@@ -5,6 +5,7 @@
 #include "PuzzleSaveGame.h"
 #include "GridManager.h"
 #include "TrickOrTreat.h"
+#include "PuzzleRiddles.h"
 #include "Blueprint/WidgetTree.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/Button.h"
@@ -664,8 +665,15 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		Add(MakeText(TEXT("Trick or"), true, 64.f, Pumpkin, 6.f));
 		Add(MakeText(TEXT("Treat?"), true, 96.f, Gold, 7.f), -20.f);
 		Add(MakeText(TEXT("someone is knocking at the door..."), false, 32.f, Lavender, 3.f), 4.f);
-		Add(ButtonRow(Btn(TEXT("TREAT"), FVector2D(320.f, 150.f), Emerald, Emerald2, ActTreat), Btn(TEXT("TRICK"), FVector2D(320.f, 150.f), Ruby, Ruby2, ActTrick)), 40.f);
-		UTextBlock* Explain = MakeText(TEXT("treat: buy luck, a tile or a relic\ntrick: spin the wheel of fortunes"), false, 28.f, FLinearColor(0.9f, 0.86f, 1.f), 3.f);
+		{
+			UHorizontalBox* Doors = WidgetTree->ConstructWidget<UHorizontalBox>();
+			const FVector2D DoorSize(250.f, 140.f);
+			Doors->AddChildToHorizontalBox(Btn(TEXT("TREAT"), DoorSize, Emerald, Emerald2, ActTreat))->SetPadding(FMargin(10.f, 0.f));
+			Doors->AddChildToHorizontalBox(Btn(TEXT("TRICK"), DoorSize, Ruby, Ruby2, ActTrick))->SetPadding(FMargin(10.f, 0.f));
+			Doors->AddChildToHorizontalBox(Btn(TEXT("RIDDLE"), DoorSize, Pumpkin * 0.55f, Pumpkin2, ActRiddle))->SetPadding(FMargin(10.f, 0.f));
+			Add(Doors, 40.f);
+		}
+		UTextBlock* Explain = MakeText(TEXT("treat: buy luck, a tile or a relic\ntrick: spin the wheel of fortunes\nriddle: answer a tale of the dark for luck"), false, 28.f, FLinearColor(0.9f, 0.86f, 1.f), 3.f);
 		Explain->SetJustification(ETextJustify::Center);
 		Add(Explain, 16.f);
 		Add(Btn(TEXT("LATER"), FVector2D(300.f, 96.f), Amethyst, Amethyst2, ActPacketLater), 30.f);
@@ -705,6 +713,49 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			Add(MakeText(TEXT("test store: no money is taken"), false, 26.f, Lavender, 3.f), 14.f);
 		}
 		Add(Btn(TEXT("BACK"), FVector2D(300.f, 96.f), Amethyst, Amethyst2, ActPacket), 22.f);
+		break;
+	}
+	case EPuzzleCard::Riddle:
+	{
+		const UTrickOrTreat* Packet = GameMode ? GameMode->TrickOrTreat.Get() : nullptr;
+		const TArray<FPuzzleRiddle>& Riddles = PuzzleRiddles();
+		if (!Packet || !Riddles.IsValidIndex(Packet->GetRiddle()))
+		{
+			break;
+		}
+		const FPuzzleRiddle& Riddle = Riddles[Packet->GetRiddle()];
+		const int32 Chosen = Packet->GetChosenPosition();
+		const int32 Right = Packet->RightPosition();
+		Add(MakeText(Riddle.Topic, false, 26.f, Pumpkin, 3.f));
+		Add(MakeText(TEXT("Riddle"), true, 64.f, Gold, 6.f), -2.f);
+		UTextBlock* Question = MakeText(Riddle.Question, false, 34.f, FLinearColor::White, 3.f);
+		Question->SetAutoWrapText(true);
+		Question->SetJustification(ETextJustify::Center);
+		Add(Question, 10.f, HAlign_Fill)->SetPadding(FMargin(40.f, 10.f, 40.f, 0.f));
+		const FVector2D AnswerSize(700.f, 84.f);
+		for (int32 Position = 0; Position < 4; ++Position)
+		{
+			// Before the answer every door looks the same; after it the right one is lit green and a wrong pick red.
+			FLinearColor Fill = Amethyst, Fill2 = Amethyst2;
+			if (Chosen >= 0)
+			{
+				if (Position == Right) { Fill = Emerald; Fill2 = Emerald2; }
+				else if (Position == Chosen) { Fill = Ruby; Fill2 = Ruby2; }
+				else { Fill = Amethyst * 0.45f; Fill2 = Amethyst2 * 0.45f; }
+			}
+			Add(Btn(Riddle.Answers[Packet->AnswerAt(Position)], AnswerSize, Fill, Fill2, ActAnswer, Position), Position == 0 ? 22.f : 10.f);
+		}
+		if (Chosen >= 0)
+		{
+			const bool bWasRight = Chosen == Right;
+			Add(MakeText(bWasRight ? FString::Printf(TEXT("Right!  +%d luck"), UTrickOrTreat::RiddleLuck) : FString(TEXT("Not quite. The dark keeps its secrets...")),
+				false, 34.f, bWasRight ? LuckGreen : FLinearColor(1.f, 0.55f, 0.45f), 4.f), 18.f);
+			UTextBlock* Lore = MakeText(Riddle.Lore, false, 28.f, PaleGold, 3.f);
+			Lore->SetAutoWrapText(true);
+			Lore->SetJustification(ETextJustify::Center);
+			Add(Lore, 8.f, HAlign_Fill)->SetPadding(FMargin(40.f, 8.f, 40.f, 0.f));
+			Add(Btn(TEXT("CONTINUE"), FVector2D(340.f, 96.f), Emerald, Emerald2, ActRiddleDone), 20.f);
+		}
 		break;
 	}
 	case EPuzzleCard::Trick:
@@ -841,6 +892,9 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 	case ActTrick:   GameMode->ChooseTrick(); break;
 	case ActPacketLater: GameMode->ClosePacket(); break;
 	case ActBuyTreat: GameMode->BuyTreat(Param); break;
+	case ActRiddle:  GameMode->ChooseRiddle(); break;
+	case ActAnswer:  GameMode->AnswerRiddle(Param); break;
+	case ActRiddleDone: GameMode->FinishRiddle(); break;
 	case ActTutorial:
 		if (Param < 0)
 		{
@@ -871,7 +925,7 @@ void UPuzzleHUDWidget::BuildTutorialPage()
 	TArray<FPage> Pages;
 	Pages.Add({ TEXT("The Rite"),
 	  { { IconLine, Cyan, TEXT("ROUTE") } },
-	  TEXT("Drag a piece onto the board. Build a ROUTE: a chain of tiles, each hand pointing at the next. It must START on a tile at the edge pointing straight away from that side, and END on a tile at an edge pointing straight out of it.\n\n")
+	  TEXT("Drag a piece onto the board. Pieces cannot be turned: their hands come set. Build a ROUTE: a chain of tiles, each hand pointing at the next. It must START on a tile at the edge pointing straight away from that side, and END on a tile at an edge pointing straight out of it, on the far side or a neighbouring one.\n\n")
 	  TEXT("The whole chain breaks apart. A chain that leaves through the side it started from is a closed CIRCUIT: it scores nothing and costs one step of your combo.\n\n")
 	  TEXT("The rite ends when no piece fits. The fourth slot is HOLD: park a piece there for later.") });
 	if (UPuzzleManager::bMoveBudgetEnabled)
@@ -879,14 +933,32 @@ void UPuzzleHUDWidget::BuildTutorialPage()
 		Pages.Last().Body = TEXT("Drag a piece from the tray onto the board. Fill a whole ROW or COLUMN and it breaks apart.\n\n")
 			TEXT("Every piece costs a move; clears win moves back. The rite ends when the moves run out, or when no piece can fit. The fourth tray slot is HOLD: park a piece there for later.");
 	}
+	// The numbers come from the rules, so the pages cannot drift from them again (they once said 1000 and 10000).
+	const FString PointsBody = FString::Printf(
+		TEXT("Every ROUTE you clear scores %d, plus %d for each tile in it. Routes cleared together that share tiles each earn %d more for every route in that clear.\n\n")
+		TEXT("Placing a piece scores nothing, and a CIRCUIT scores nothing. Your best score is kept."),
+		UPuzzleManager::RoutePoints, UPuzzleManager::RouteTilePoints, UPuzzleManager::SharedRoutePoints);
+	const FString BonusBody = FString::Printf(
+		TEXT("Tiles without a skeleton hand appear as your score grows: a carved PUMPKIN (BASIC) every %d points, and a full potion (OUT) with an empty potion (IN) every %d. There are never more than %d pumpkins, or %d full or %d empty potion, on the board.\n\n")
+		TEXT("A PUMPKIN bursts when a chain of hands joins it to a side: %d points. The full potion pours a chain out through any neighbour, the empty one takes a chain arriving from any side: %d each, plus %d per tile of the chain. A chain from the full potion to the empty one is worth %d."),
+		UPuzzleManager::BasicBonusEvery, UPuzzleManager::PairBonusEvery, UPuzzleManager::MaxBasicBonusTiles,
+		UPuzzleManager::MaxDirectionalBonusTiles, UPuzzleManager::MaxDirectionalBonusTiles, UPuzzleManager::BasicBonusPoints,
+		UPuzzleManager::DirectionalBonusPoints, UPuzzleManager::BonusChainTilePoints, UPuzzleManager::LinkedBonusPoints);
+	const FString RiddleBody = FString::Printf(
+		TEXT("RIDDLE asks a question on dark folklore, Halloween or Mardi Gras, with four answers to choose from.\n\n")
+		TEXT("Answer right for +%d luck. A wrong answer costs nothing: you are told the tale either way. No riddle comes back until you have heard them all."),
+		UTrickOrTreat::RiddleLuck);
+	if (!UPuzzleManager::bMoveBudgetEnabled)
+	{
+		Pages.Add({ TEXT("Points"), { { IconStar, PaleGold, TEXT("SCORE") } }, *PointsBody });
+	}
 	const APuzzleGameMode* TutorialMode = GetGameMode();
 	const UPuzzleManager* TutorialRules = TutorialMode ? TutorialMode->PuzzleManager.Get() : nullptr;
 	if (TutorialRules && TutorialRules->bBonusTilesEnabled)
 	{
 		Pages.Add({ TEXT("Bonus Tiles"),
 		  { { IconStar, PuzzleTypes::BonusToColor(EPuzzleBonus::Basic), TEXT("BASIC") }, { IconStar, PuzzleTypes::BonusToColor(EPuzzleBonus::Outgoing), TEXT("OUT") }, { IconStar, PuzzleTypes::BonusToColor(EPuzzleBonus::Incoming), TEXT("IN") } },
-		  TEXT("Tiles without a skeleton hand appear as your score grows: a carved PUMPKIN (BASIC) every 1000 points, and a full potion (OUT) with an empty potion (IN) every 10000. There are never more than 2 pumpkins, or 1 full or 1 empty potion, on the board.\n\n")
-		  TEXT("A PUMPKIN bursts when a chain of hands joins it to a side. The full potion pours a chain out through any neighbour and empties as the chain leaves the board. The empty potion takes a chain arriving from any side, starting at a side, and fills. A chain from the full potion to the empty one is worth 1000.") });
+		  *BonusBody });
 	}
 	if (TutorialRules && TutorialRules->bComboEnabled)
 	{
@@ -912,9 +984,12 @@ void UPuzzleHUDWidget::BuildTutorialPage()
 	{
 		Pages.Add({ TEXT("Trick or Treat"),
 		  { { IconStar, Pumpkin, TEXT("TREAT") }, { IconReroll, Danger, TEXT("TRICK") } },
-		  TEXT("Every 300 points someone knocks: a TRICK OR TREAT packet appears by your relics. Tap it.\n\n")
+		  TEXT("Every 300 points someone knocks: a TRICK OR TREAT packet appears by your relics. Tap it, and pick TREAT, TRICK or RIDDLE.\n\n")
 		  TEXT("TREAT: buy a single treat (Lucky Candle, Sugar Skull, Holy Light) or a Halloween bundle (Witch's Brew, Pumpkin Patch, Haunted Hoard).\n")
 		  TEXT("TRICK: spin the wheel for free. Half its fortunes help (luck, a reroll, a double clear, a pumpkin), half hurt (lost luck, a stray tile, a half clear, a broken combo).") });
+		Pages.Add({ TEXT("Riddles"),
+		  { { IconMoon, PaleGold, TEXT("RIDDLE") } },
+		  *RiddleBody });
 	}
 	TutorialPage = FMath::Clamp(TutorialPage, 0, Pages.Num() - 1);
 	const FPage& Page = Pages[TutorialPage];
@@ -1003,9 +1078,9 @@ void UPuzzleHUDWidget::AddPopup(UWidget* Content, const FVector2D& ScreenFractio
 	PopupSlot->SetAlignment(FVector2D(0.5f, 0.5f));
 }
 
-void UPuzzleHUDWidget::AddWorldPopup(UWidget* Content, const FVector& World, float Life, float Scale, float Delay)
+void UPuzzleHUDWidget::AddWorldPopup(UWidget* Content, const FVector& World, float Life, float Scale, float Delay, float Rise)
 {
-	AddPopup(Content, FVector2D::ZeroVector, Life, Scale, Delay, 90.f);
+	AddPopup(Content, FVector2D::ZeroVector, Life, Scale, Delay, Rise);
 	Popups.Last().bWorld = true;
 	Popups.Last().World = World;
 }
@@ -1111,6 +1186,72 @@ void UPuzzleHUDWidget::ShowTrickResult(int32 Segment, const FString& Line)
 		WheelResult->SetColorAndOpacity(FSlateColor(bGood ? UIStyle::LuckGreen : FLinearColor(1.f, 0.4f, 0.32f)));
 	}
 	AddPopup(MakeText(bGood ? TEXT("Lucky!") : TEXT("Tricked!"), false, 110.f, bGood ? UIStyle::LuckGreen : UIStyle::Danger, 7.f), FVector2D(0.5f, 0.16f), 1.6f, 1.f);
+}
+
+void UPuzzleHUDWidget::ShowLessonCaption(int32 Number, int32 Count, const FString& Title, const FString& Body)
+{
+	using namespace UIStyle;
+	if (!LessonPanel)
+	{
+		// Left of the board, under the cauldron and above the Holy Light badge: the one place nothing else uses.
+		// A fixed width, and the height follows the text (a fixed height let long captions spill out of the frame).
+		constexpr float Width = 540.f;
+		UOverlay* Panel = WidgetTree->ConstructWidget<UOverlay>();
+		if (UOverlaySlot* BackSlot = Panel->AddChildToOverlay(MakePanel(PanelFill, PanelFill2, Rim, Width / 360.f, 0.1f, 0.f)))
+		{
+			BackSlot->SetHorizontalAlignment(HAlign_Fill);
+			BackSlot->SetVerticalAlignment(VAlign_Fill);
+		}
+		UVerticalBox* Words = WidgetTree->ConstructWidget<UVerticalBox>();
+		LessonStepText = MakeText(TEXT(""), false, 24.f, Lavender, 3.f);
+		LessonTitleText = MakeText(TEXT(""), true, 33.f, Gold, 4.f);
+		LessonBodyText = MakeText(TEXT(""), false, 26.f, FLinearColor(0.95f, 0.92f, 1.f), 3.f);
+		LessonBodyText->SetAutoWrapText(true);
+		Words->AddChildToVerticalBox(LessonStepText);
+		Words->AddChildToVerticalBox(LessonTitleText)->SetPadding(FMargin(0.f, 2.f, 0.f, 0.f));
+		Words->AddChildToVerticalBox(LessonBodyText)->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
+		if (UOverlaySlot* WordsSlot = Panel->AddChildToOverlay(Words))
+		{
+			WordsSlot->SetHorizontalAlignment(HAlign_Fill);
+			WordsSlot->SetVerticalAlignment(VAlign_Top);
+			// Well inside the gold rim on every side.
+			WordsSlot->SetPadding(FMargin(44.f, 36.f, 44.f, 54.f));
+		}
+		USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>();
+		Box->SetWidthOverride(Width);
+		Box->AddChild(Panel);
+		Box->SetVisibility(ESlateVisibility::HitTestInvisible);
+		// Its bottom edge sits just above the Holy Light badge, so a longer caption grows upwards.
+		UCanvasPanelSlot* PanelSlot = RootCanvas->AddChildToCanvas(Box);
+		PanelSlot->SetAnchors(FAnchors(0.f, 0.f));
+		PanelSlot->SetAlignment(FVector2D(0.f, 1.f));
+		PanelSlot->SetPosition(FVector2D(18.f, 772.f));
+		PanelSlot->SetAutoSize(true);
+		LessonPanel = Box;
+	}
+	LessonStepText->SetText(FText::FromString(FString::Printf(TEXT("HOW TO PLAY  %d / %d"), Number, Count)));
+	LessonTitleText->SetText(FText::FromString(Title));
+	LessonBodyText->SetText(FText::FromString(Body));
+	LessonPanel->SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
+void UPuzzleHUDWidget::HideLessonCaption()
+{
+	if (LessonPanel)
+	{
+		LessonPanel->SetVisibility(ESlateVisibility::Collapsed);
+	}
+}
+
+void UPuzzleHUDWidget::ShowLessonMarker(const FVector& World, const FString& Label, const FLinearColor& Color, float Life)
+{
+	AddWorldPopup(MakeText(Label, true, 36.f, Color, 5.f), World, Life, 1.f, 0.f, 0.f);
+}
+
+void UPuzzleHUDWidget::ShowRiddleResult(bool bRight)
+{
+	RefreshCard();
+	AddPopup(MakeText(bRight ? TEXT("Wise!") : TEXT("Wrong!"), false, 110.f, bRight ? UIStyle::LuckGreen : UIStyle::Danger, 7.f), FVector2D(0.5f, 0.12f), 1.6f, 1.f);
 }
 
 void UPuzzleHUDWidget::ShowRelicGained(ERelic Relic)
@@ -1391,7 +1532,11 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	// Hint line.
 	FString Hint;
 	FLinearColor HintColor = Lavender;
-	if (GameMode->bAutoPlayEnabled)
+	if (GameMode->bLessonsRunning)
+	{
+		// The lesson caption does the talking.
+	}
+	else if (GameMode->bAutoPlayEnabled)
 	{
 #if PLATFORM_IOS || PLATFORM_ANDROID
 		Hint = TEXT("DEMO - the computer is playing");

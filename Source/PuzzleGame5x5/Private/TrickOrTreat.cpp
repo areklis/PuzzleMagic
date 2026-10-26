@@ -2,6 +2,7 @@
 #include "PuzzleManager.h"
 #include "GridManager.h"
 #include "PieceLibrary.h"
+#include "PuzzleRiddles.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -157,4 +158,58 @@ FString UTrickOrTreat::ApplyTrick(int32 Segment)
 		Rules->BreakCombo();
 		return TEXT("The candles gutter: combo lost");
 	}
+}
+
+int32 UTrickOrTreat::StartRiddle(TArray<int32>& Seen)
+{
+	const TArray<FPuzzleRiddle>& Riddles = PuzzleRiddles();
+	TArray<int32> Fresh;
+	for (int32 Index = 0; Index < Riddles.Num(); ++Index)
+	{
+		if (!Seen.Contains(Index))
+		{
+			Fresh.Add(Index);
+		}
+	}
+	if (Fresh.Num() == 0)
+	{
+		// Every riddle has been asked: start the round of questions over (but not with the one just asked).
+		const int32 Last = Seen.Num() > 0 ? Seen.Last() : -1;
+		Seen.Reset();
+		for (int32 Index = 0; Index < Riddles.Num(); ++Index)
+		{
+			if (Index != Last)
+			{
+				Fresh.Add(Index);
+			}
+		}
+	}
+	// -riddle=N: always ask riddle N (for checking how a long one fits the card).
+	int32 Forced = -1;
+	FParse::Value(FCommandLine::Get(), TEXT("riddle="), Forced);
+	Riddle = Riddles.IsValidIndex(Forced) ? Forced : Fresh[FMath::RandRange(0, Fresh.Num() - 1)];
+	Seen.AddUnique(Riddle);
+
+	AnswerOrder = { 0, 1, 2, 3 };
+	for (int32 Index = AnswerOrder.Num() - 1; Index > 0; --Index)
+	{
+		AnswerOrder.Swap(Index, FMath::RandRange(0, Index));
+	}
+	ChosenPosition = -1;
+	return Riddle;
+}
+
+bool UTrickOrTreat::AnswerRiddle(int32 Position)
+{
+	if (ChosenPosition >= 0 || !AnswerOrder.IsValidIndex(Position))
+	{
+		return false;
+	}
+	ChosenPosition = Position;
+	const bool bRight = AnswerOrder[Position] == 0;
+	if (bRight && Rules)
+	{
+		Rules->GrantLuck(RiddleLuck);
+	}
+	return bRight;
 }

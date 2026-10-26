@@ -461,6 +461,10 @@ CLASSES = [
 
     ("UPuzzleManager", "rules", "The rules: scoring, the three-placement combo window, the move budget and refunds, relics and luck. It changes state at once and broadcasts events; everything you see and hear happens elsewhere, later.", False),
     ("FPuzzleClearEvent", "rules", "Everything the presentation needs to celebrate one clear: the clear result, points, bonus moves, combo and where it happened.", False),
+    ("UTrickOrTreat", "rules", "The Halloween packet: every 300 points it asks \"Trick or treat?\". A treat is bought (luck, an extra tile, a Holy Light, or a bundle); a trick spins a wheel of eight fortunes, half good and half bad. The rules live here; the cards are in UPuzzleHUDWidget and the flow in APuzzleGameMode.", False),
+    ("IPuzzleStore", "rules", "Where a treat is paid for. Windows has only the test store; an iPhone build would put StoreKit behind the same Purchase call (that needs a Mac and an Apple developer account).", False),
+    ("FTestPuzzleStore", "rules", "The store that takes no money: every purchase succeeds at once, and the card says so.", False),
+    ("FTreatOffer", "rules", "One thing the Treat side sells: a single treat or a Halloween bundle, with its price and what it gives (luck, Holy Lights, rerolls, an extra tile, pumpkin bonus tiles).", False),
     ("UPuzzleBotPlayer", "rules", "Greedy demo bot. Tries every tray piece at every cell, prefers moves that clear lines, then tight packing; uses relics when stuck or crowded.", False),
     ("PieceLibrary", "rules", "The piece shapes, from the single cell to the five-cell pieces, and random piece drawing.", False),
     ("FPuzzlePieceShape", "rules", "A piece: occupied cell offsets from its top-left origin, plus its colour.", False),
@@ -558,9 +562,14 @@ FLAG_TEXT = {
     "dread": "Hold dread at X or above, 0 to 1. For testing and recordings.",
     "grid": "Board size, each side 4 to 8, for example 5x7.",
     "recordaudio": "Record the game's audio mix for N seconds to Saved/Recording/demo_audio.wav, then quit.",
+    "treatpacket": "A Trick-or-Treat packet arrives a moment into every round (combos, relics and luck switch on for it). For the trailer.",
+    "treatchoice": "With the demo bot: always take the treat or the trick instead of alternating.",
+    "treatoffer": "With the demo bot: which treat offer it buys (default the first).",
+    "tricksegment": "The trick wheel always stops on segment N (0 to 7), so a recording shows a chosen fortune.",
+    "benchlog": "Log FPS, hitches and game/render/GPU milliseconds every 2 s (LogPhoneBench). Read by Tools/phone_benchmark.ps1.",
 }
 
-FLAG_ARG = {"grid": "=WxH", "tutorialpage": "=N", "dread": "=X", "recordaudio": "=N"}
+FLAG_ARG = {"treatchoice": "=treat|trick", "treatoffer": "=N", "tricksegment": "=N", "grid": "=WxH", "tutorialpage": "=N", "dread": "=X", "recordaudio": "=N"}
 
 SCRIPTS = [
     ("arcane_head.py", "Unreal editor Python", "Shared helpers for the material scripts: create or rebuild a material, custom HLSL nodes, parameters, and the NOISE and SYMBOLS HLSL libraries."),
@@ -583,6 +592,7 @@ SCRIPTS = [
     ("blender_pier.py", "Blender (blender -b -P)", "SM_GothicPier.fbx with T_Pier_N and T_Pier_AO bakes."),
     ("build_allopts_assets.py", "Unreal editor Python", "Imports the textures and the pier; builds M_PierStone, M_FloorSlab, SM_Cathedral with every SFX sending to it, the AMB stems and the MS_Abyss MetaSound."),
     ("limit_textures.py", "Unreal editor Python", "Caps texture sizes for 4 GB graphics cards and phones."),
+    ("phone_benchmark.ps1", "PowerShell 7 + adb", "Benchmarks the game on a USB/Wi-Fi Android phone: FPS and hitches (from -benchlog), CPU, clocks, memory, temperatures and battery drain."),
     ("record_video.ps1", "Windows PowerShell 5.1", "Demo video frames via PrintWindow into FFmpeg; pairs with -recordaudio."),
     ("ArchitectureDoc/gen_architecture.py", "Any Python 3", "This page."),
 ]
@@ -1151,9 +1161,9 @@ def main():
 <p>Add these to the game's command line (after <code>-game</code>). Read in the files shown.</p>
 {flags}
 <h3>Build, rebuild, regenerate</h3>
-<pre class="cmd">"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Build\\BatchFiles\\Build.bat" PuzzleGame5x5Editor Win64 Development -Project="D:\\Unreal Projects\\PuzzleGame5x5\\PuzzleGame5x5.uproject" -WaitMutex
+<pre class="cmd">"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Build\\BatchFiles\\Build.bat" PuzzleGame5x5Editor Win64 Development -Project="C:\\Unreal Projects\\PuzzleGame5x5\\PuzzleGame5x5.uproject" -WaitMutex
 
-"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" "D:\\Unreal Projects\\PuzzleGame5x5\\PuzzleGame5x5.uproject" -run=pythonscript -script="D:\\Unreal Projects\\PuzzleGame5x5\\Tools\\build_eldritch_fx.py"
+"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" "C:\\Unreal Projects\\PuzzleGame5x5\\PuzzleGame5x5.uproject" -run=pythonscript -script="C:\\Unreal Projects\\PuzzleGame5x5\\Tools\\build_eldritch_fx.py"
 
 python Tools\\ArchitectureDoc\\gen_architecture.py</pre>
 <h3>Tunables</h3>

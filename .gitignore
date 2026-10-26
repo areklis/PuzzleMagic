@@ -27,3 +27,6 @@ __pycache__/
 
 # RunDemo.bat's screen capture lands in the project folder
 /DemoCapture.mp4
+
+Tools/Ad/_assets/
+Tools/Ad/_render/

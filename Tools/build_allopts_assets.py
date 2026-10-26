@@ -10,9 +10,9 @@ import os
 
 import unreal
 
-exec(open(r"D:\Unreal Projects\PuzzleGame5x5\Tools\arcane_head.py", encoding="utf-8").read())
+exec(open(r"C:\Unreal Projects\PuzzleGame5x5\Tools\arcane_head.py", encoding="utf-8").read())
 
-PROJ = r"D:\Unreal Projects\PuzzleGame5x5"
+PROJ = r"C:\Unreal Projects\PuzzleGame5x5"
 
 
 def import_file(filename, dest, name, factory=None, options=None):

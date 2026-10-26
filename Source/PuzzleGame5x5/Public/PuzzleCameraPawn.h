@@ -22,9 +22,10 @@ public:
 
 	void AddShake(float Strength);
 
-	// Shallow enough that the cathedral wall and its windows show above the board.
+	// Shallow enough that the cathedral wall and its windows show above the board, and that the board
+	// reads as a 3D object (the tile sides and the deep cell wells show).
 	UPROPERTY(EditAnywhere, Category = "Puzzle|Camera")
-	float ViewPitch = -56.f;
+	float ViewPitch = -50.f;
 
 	// Looking toward -Y makes world +X screen-right, matching the board's cell layout.
 	UPROPERTY(EditAnywhere, Category = "Puzzle|Camera")

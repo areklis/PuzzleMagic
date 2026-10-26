@@ -55,6 +55,8 @@ Open `PuzzleGame5x5.uproject` and let Unreal build the missing modules, or build
 | `-grid=WxH` | Board size, each side 4 to 8, for example `-grid=5x7` (default 8×8) |
 | `-tutorial`, `-tutorialpage=N` | Shows the How to play pages over the menu (they open by themselves on first launch), at page N counting from 0. Ignored with `-demo` |
 | `-dread=X` | Keeps the dread effects at least at X, 0 to 1 |
+| `-botinterval=S` | Seconds between the demo bot's moves (default 1.6) |
+| `-bonustiles` | Switches the pumpkin and potion bonus tiles on for this run, without changing the saved options |
 | `-recordaudio=N` | Records the game's audio mix to `Saved/Recording/demo_audio.wav` for N seconds, then quits |
 
 ## What's where

@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "PuzzleTypes.h"
+#include "Containers/Ticker.h"
+#include "ISubmixBufferListener.h"
 #include "PuzzleGameMode.generated.h"
 
 class AGridManager;
@@ -33,6 +35,7 @@ public:
 	APuzzleGameMode();
 
 	virtual void StartPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Puzzle")
 	TObjectPtr<AGridManager> GridManager;
@@ -64,6 +67,10 @@ public:
 	void ChooseTrick();
 	// Called by the wheel when it stops on Segment.
 	void FinishTrick(int32 Segment);
+	// Riddle: the packet's third door. AnswerRiddle takes the answer shown at Position; FinishRiddle closes the card.
+	void ChooseRiddle();
+	void AnswerRiddle(int32 Position);
+	void FinishRiddle();
 
 	UPROPERTY(BlueprintReadOnly, Category = "Puzzle")
 	bool bPacketOpen = false;
@@ -74,6 +81,11 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Puzzle")
 	void StartEndless();
+
+	// --- How-to-play lessons (-lessons, PuzzleLessons.cpp): each mechanic set up on the board and played out
+	// slowly, with a caption and markers, through the real rules ---
+	void StartLessons();
+	bool bLessonsRunning = false;
 
 	UFUNCTION(BlueprintCallable, Category = "Puzzle")
 	void Retry();
@@ -171,9 +183,11 @@ protected:
 	void HandleBonusSpawned(FIntPoint Cell);
 	void HandleFinished();
 	void HandlePacketArrived();
-	// The bot opens the packet on its own: treat or trick (alternating, or -treatchoice=treat|trick).
+	// The bot opens the packet on its own: treat, trick or riddle (in turn, or -treatchoice=treat|trick|riddle).
 	void BotOpenPacket();
 	int32 BotPackets = 0;
+	// The bot's riddles are never saved (like its scores), so they have their own seen list.
+	TArray<int32> BotSeenRiddles;
 
 	void ReframeCamera();
 	void PlayNextTrack();
@@ -181,13 +195,33 @@ protected:
 	void StartRound();
 	void Later(float Delay, TFunction<void()> Callback);
 
+	// The lessons are a list of steps; each does its part and returns how long to hold before the next.
+	TArray<TFunction<float()>> LessonSteps;
+	int32 LessonStepIndex = 0;
+	void RunLessonStep();
+	void BuildLessons();
+
 	void BotTick();
 	void Shake(float Strength) const;
 	void Haptic(float Intensity, float Duration) const;
 	void PlaySfx(USoundBase* Sound, float Volume = 1.f, float Pitch = 1.f) const;
+	// Stereo: the sound comes from the side of the screen where Where (a board location) is, left to right.
+	void PlaySfxAt(USoundBase* Sound, const FVector& Where, float Volume = 1.f, float Pitch = 1.f) const;
+	// Pans without fading with distance: only the direction from the listener matters.
+	UPROPERTY()
+	TObjectPtr<class USoundAttenuation> SfxPanning;
 
 	// -recordaudio=N: captures the game's audio mix to Saved/Recording/demo_audio.wav for N seconds, then quits.
 	void StartAudioRecording(float Seconds);
+	// -captureframes=Dir: saves every rendered frame, UI included, as Dir/f_000000.png and on. Run with -benchmark -fps=30
+	// -DeterministicAudio: game time then steps 1/30 s per frame however slowly each renders, and -recordaudio's mix
+	// follows game time, so a video can be rendered offline at a quality the GPU could not hold live.
+	void StartFrameCapture(const FString& Dir);
+	// Under -DeterministicAudio the engine's output recording is unavailable, so -recordaudio listens to the main
+	// submix itself and writes the same WAV.
+	TSharedPtr<ISubmixBufferListener, ESPMode::ThreadSafe> MixCapture;
+	FTSTicker::FDelegateHandle FrameCaptureTicker;
+	int32 CapturedFrames = 0;
 
 	UPROPERTY()
 	TObjectPtr<UPuzzleBotPlayer> BotPlayer;

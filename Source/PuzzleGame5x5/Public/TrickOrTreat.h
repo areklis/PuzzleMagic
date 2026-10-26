@@ -84,7 +84,26 @@ public:
 	static FString SegmentLabel(int32 Segment);
 	static bool IsGoodSegment(int32 Segment) { return Segment % 2 == 0; }
 
+	// --- Riddle: the packet's third door. A question on dark folklore, Halloween or Mardi Gras (PuzzleRiddles);
+	// a right answer is worth RiddleLuck, a wrong one costs nothing and still tells the tale. ---
+	static constexpr int32 RiddleLuck = 20;
+	// Picks a riddle not yet in Seen (the save game's list, which starts over once every riddle has been asked),
+	// adds it there and shuffles its answers. Returns the riddle's index.
+	int32 StartRiddle(TArray<int32>& Seen);
+	int32 GetRiddle() const { return Riddle; }
+	// The answer shown at Position (0-3), as an index into FPuzzleRiddle::Answers (0 is the right one).
+	int32 AnswerAt(int32 Position) const { return AnswerOrder.IsValidIndex(Position) ? AnswerOrder[Position] : 0; }
+	int32 RightPosition() const { return AnswerOrder.IndexOfByKey(0); }
+	// Takes the answer shown at Position and pays out a right one. Returns whether it was right.
+	bool AnswerRiddle(int32 Position);
+	// -1 until the riddle is answered.
+	int32 GetChosenPosition() const { return ChosenPosition; }
+
 private:
+	int32 Riddle = -1;
+	TArray<int32> AnswerOrder;
+	int32 ChosenPosition = -1;
+
 	UPROPERTY()
 	TObjectPtr<UPuzzleManager> Rules;
 
