@@ -18,6 +18,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RAW = os.path.join(ROOT, "RawAudio")
 SR, FPS = 44100, 30
 XF = 0.6
+XJ = 0.03           # crossfade where the game sound carries on across a join
 HOOK_S, END_S = 13.2, 7.0
 HOOK_CUES = [("h1", 0.8), ("h2", 3.8), ("h3", 6.4), ("title", 10.0)]
 END_CUES = [("end", 0.5)]
@@ -47,15 +48,19 @@ def load(path, ss=0.0, dur=None, tempo=1.0):
     return ff(args, out=True)
 
 
-def place(bus, clip, at, gain=1.0, fade=0.0):
+def place(bus, clip, at, gain=1.0, fade=0.0, fade_out=None):
+    """Adds clip to bus at `at` seconds, fading in over `fade` s and out over `fade_out` s (default: the same)."""
     i = int(max(at, 0) * SR)
     if i >= len(bus):
         return
     clip = clip[: len(bus) - i].copy()
-    if fade > 0:
-        n = min(int(fade * SR), len(clip))
-        clip[:n] *= np.linspace(0, 1, n)[:, None]
-        clip[-n:] *= np.linspace(1, 0, n)[:, None]
+    for f, head in ((fade, True), (fade if fade_out is None else fade_out, False)):
+        n = min(int(f * SR), len(clip))
+        if n > 0:
+            if head:
+                clip[:n] *= np.linspace(0, 1, n)[:, None]
+            else:
+                clip[-n:] *= np.linspace(1, 0, n)[:, None]
     bus[i:i + len(clip)] += clip * gain
 
 
@@ -91,10 +96,20 @@ def main():
             place(vo, voice(c["id"]), main_at + c["at"])
         wav = j(s["src"] + ".wav")
         if os.path.exists(wav):
-            ss = s["src0"] / FPS
-            clip = load(wav, ss, (s["src1"] - s["src0"]) / FPS + 0.2, tempo=s["speed"])
-            clip = clip[: int(s["length"] * SR)]
-            place(game, clip, t0, 1.0, fade=0.12)
+            # The game's sound follows the picture: one piece per speed (a lesson's slower tail is a second piece).
+            # Where the footage continues (inside a segment, or a seamless join) the pieces overlap by XJ and crossfade,
+            # so the sound and music carry on; only a real cut fades out and in.
+            tl = s.get("tail")
+            pieces = [(0.0, s["src0"], tl["src"] if tl else s["src1"], s["speed"], tl["at"] if tl else s["length"])]
+            if tl:
+                pieces.append((tl["at"], tl["src"], s["src1"], tl["speed"], s["length"] - tl["at"]))
+            for k, (at, f0, f1, sp, dur) in enumerate(pieces):
+                first, last = k == 0, k == len(pieces) - 1
+                clip = load(wav, f0 / FPS, (f1 - f0) / FPS + 0.3, tempo=sp)
+                carry_on = not last or s.get("join_next")
+                clip = clip[: int((dur + (XJ if carry_on else 0.0)) * SR)]
+                fin = 0.12 if (first and not s.get("join_prev")) else XJ
+                place(game, clip, t0 + at, 1.0, fade=fin, fade_out=XJ if carry_on else 0.12)
     for lid, at in END_CUES:
         place(vo, voice(lid), end_at + at)
     drone = load(os.path.join(RAW, "AMB_Drone.wav"), 0, HOOK_S + 2)

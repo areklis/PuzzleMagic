@@ -32,7 +32,7 @@ BODY_FONT = os.path.join(FONTS, "LilitaOne-Regular.ttf")
 LEAD = 6            # take frames kept before a lesson's first caption
 LEAD_IN, TAIL = 0.55, 0.9     # seconds of picture before the narrator starts / after the narrator ends
 DIP = 0.16          # seconds of dip-to-black each side of a cut
-VERSION = "compose-2"         # part of every chunk's hash: bump it when the look changes
+VERSION = "compose-3"         # part of every chunk's hash: bump it when the look changes
 
 # (lesson, index of the caption inside the lesson) -> (title, one line). The in-game caption text is longer; this is
 # what is drawn over the picture, since the narrator already says the rest.
@@ -108,17 +108,32 @@ def build_plan(build, maxspeed, minspeed, over):
             span = (fr[j + 1] - (fr[j] if j else s0)) / FPS
             speed = min(speed, span / (durs[ids[j]] + off[j] + 0.3))
         speed = max(speed, 0.6)
-        caps_out, cues = [], []
-        for k, c in enumerate(g):
-            at = (c["frame"] - s0) / FPS / speed
-            caps_out.append(dict(at=max(at, 0.0) if k else 0.0, key=[n, k], title=c["title"]))
-        for j, lid in enumerate(ids):
-            at = caps_out[min(j, len(caps_out) - 1)]["at"]
-            cues.append(dict(id=lid, at=t + (max(at + off[j], LEAD_IN) if j == 0 else at + off[j])))
-        need = max(cues[-1]["at"] - t + durs[ids[-1]] + TAIL, 0.0) if cues else 0.0
+
+        def timing(speed):
+            caps_out, cues = [], []
+            for k, c in enumerate(g):
+                at = (c["frame"] - s0) / FPS / speed
+                caps_out.append(dict(at=max(at, 0.0) if k else 0.0, key=[n, k], title=c["title"]))
+            for j, lid in enumerate(ids):
+                at = caps_out[min(j, len(caps_out) - 1)]["at"]
+                cues.append(dict(id=lid, at=t + (max(at + off[j], LEAD_IN) if j == 0 else at + off[j])))
+            need = max(cues[-1]["at"] - t + durs[ids[-1]] + TAIL, 0.0) if cues else 0.0
+            return caps_out, cues, need
+
+        caps_out, cues, need = timing(speed)
         length = max(src_len / speed, need)
+        # If the narrator needs longer than the footage lasts, the footage after the last step plays slower to fill the time,
+        # rather than holding its last frame (a held frame also stops the game's sound and music until the next lesson).
+        # Every caption and narration line keeps its time.
+        tail = None
+        if need > src_len / speed + 0.5 / FPS:
+            at = caps_out[-1]["at"]
+            src = s0 + at * speed * FPS
+            tail = dict(at=at, src=src, speed=max((s1 - src) / FPS / (length - at), 0.5))
         segs.append(dict(kind="lesson", src="lessons", n=n, src0=s0, src1=s1, speed=speed, start=t, length=length, vo_cues=cues,
                          caps=caps_out, zoom=o.get("zoom", [1.0, 1.035]), focus=o.get("focus", [960, 500])))
+        if tail:
+            segs[-1]["tail"] = tail
         t += length
     clips = over.get("game")
     if clips and os.path.exists(os.path.join(build, "game.mkv")):
@@ -136,6 +151,16 @@ def build_plan(build, maxspeed, minspeed, over):
             if "text" not in c:
                 key = tuple(c["key"])
                 c["text"] = list(SHORT.get(key) or SHORT.get((key[0], 0)) or (c.get("title", "").upper(), ""))
+    # Where the take simply continues into the next segment, join them without a seam: no dip to black, the zoom goes
+    # back the way it came (from where the last one stopped, so the picture does not jump), and the caption bar
+    # crossfades from the last caption instead of fading out and in.
+    for prev, s in zip(segs, segs[1:]):
+        if prev["src"] == s["src"] and prev["src1"] == s["src0"]:
+            prev["join_next"] = s["join_prev"] = True
+            s["zoom"] = [prev["zoom"][1], prev["zoom"][0]]
+            s["focus"] = prev["focus"]
+            if prev["caps"]:
+                s["prev_cap"] = dict(text=prev["caps"][-1]["text"], n=prev.get("n", 0), game=prev["kind"] == "game")
     return dict(segments=segs, total=t, fps=FPS)
 
 
@@ -260,7 +285,15 @@ def render_chunk(task):
         return out, 0.0
     t0 = time.time()
     src = os.path.join(build, seg["src"] + ".mkv")
-    pos = lambda k: min(seg["src0"] + (k / FPS - seg["start"]) * seg["speed"] * FPS, seg["src1"] - 1)
+    def pos(k):
+        """The take frame (fractional) shown at output frame k."""
+        tau = k / FPS - seg["start"]
+        tl = seg.get("tail")
+        if tl and tau >= tl["at"]:
+            p = tl["src"] + (tau - tl["at"]) * tl["speed"] * FPS
+        else:
+            p = seg["src0"] + tau * seg["speed"] * FPS
+        return min(p, seg["src1"] - 1)
     a0 = int(math.floor(pos(k0)))
     a1 = min(int(math.floor(pos(k1 - 1))) + 1, seg["src1"] - 1)
     reader = TakeReader(src, a0, a1)
@@ -288,18 +321,30 @@ def render_chunk(task):
         for ci, c in enumerate(seg["caps"]):
             if tau >= c["at"]:
                 cur_cap = ci
+        layers = []          # (text, n, game, alpha), drawn in order
+        pc = seg.get("prev_cap")
+        # Across a seamless join the last segment's caption stays up until this one's first caption is due, then hands
+        # over quickly (out in 0.2 s, the new one in just after) so two lines of text never sit on top of each other.
+        hand = pc is not None and cur_cap == 0
+        if pc and (cur_cap is None or (hand and tau - seg["caps"][0]["at"] < 0.2)):
+            layers.append((pc["text"], pc["n"], pc["game"], 1.0 - ease((tau - seg["caps"][0]["at"]) / 0.2) if hand else 1.0))
         if cur_cap is not None:
             c = seg["caps"][cur_cap]
             is_last = cur_cap + 1 >= len(seg["caps"])
-            al = ease((tau - c["at"]) / 0.35) * (ease((L - tau) / 0.35) if is_last else 1.0)
+            out_fade = ease((L - tau) / 0.35) if (is_last and not seg.get("join_next")) else 1.0
+            in_fade = ease((tau - c["at"] - 0.15) / 0.3) if hand else ease((tau - c["at"]) / 0.35)
+            layers.append((c["text"], seg.get("n", 0), seg["kind"] == "game", in_fade * out_fade))
+        for text, n_, game_, al in layers:
             if al > 0.01:
-                bx, by, rgb, alpha = bar_overlay(c["text"][0], c["text"][1], seg.get("n", 0), 10, seg["kind"] == "game")
+                bx, by, rgb, alpha = bar_overlay(text[0], text[1], n_, 10, game_)
                 h_, w_ = alpha.shape[:2]
                 roi = img[by:by + h_, bx:bx + w_].astype(np.float32)
                 m = alpha * al
                 img = img.copy() if img is cur else img
                 img[by:by + h_, bx:bx + w_] = np.clip(roi * (1 - m) + rgb * m, 0, 255).astype(np.uint8)
-        dip = ease(min(tau, L - tau) / DIP)
+        fade_in = 1e9 if seg.get("join_prev") else tau
+        fade_out = 1e9 if seg.get("join_next") else L - tau
+        dip = ease(min(fade_in, fade_out) / DIP)
         if dip < 0.999:
             img = cv2.convertScaleAbs(img, alpha=dip)
         enc.stdin.write(np.ascontiguousarray(img).tobytes())

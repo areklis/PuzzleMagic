@@ -5,7 +5,7 @@ not depend on the GPU's live speed, and the game's sound (`-DeterministicAudio`)
 Work folder: `C:\WyrdBuild` (SSD; about 4 GB). Keep it off the D: hard disk: heavy reads there stall the Local web sites.
 
 Measured on the RX 6400 / Ryzen 5 3600 (2026-10-26): lessons take 6.5 min, gameplay take 2.5 min, compositing about
-25 frames/s (a few seconds when only a few chunks changed), assembly about 5 min with the AV1 copy at preset 6.
+25 frames/s (a few seconds when only a few chunks changed), assembly about 15 min with the AV1 copy at preset 6 (the AV1 encoder is the slow part; `--no-av1` skips it).
 
 1. **Game takes** (one game at a time; never while the editor is open or a build runs). Common flags:
    `-game -windowed -resx=1920 -resy=1080 -theme=halloween -nosplash -NoScreenMessages -UseFixedTimeStep -FPS=30
@@ -27,6 +27,10 @@ Measured on the RX 6400 / Ryzen 5 3600 (2026-10-26): lessons take 6.5 min, gamep
    appears, adds the caption bar, zoom, bloom, grade and grain, and writes `plan.json` and `main.mkv`. The output is cut into
    chunks rendered in parallel and cached in `chunks/` by content, so after a change only the affected chunks are rendered again.
    `overrides.json`: per-lesson `maxspeed` / `trim_end`; `game` is a list of clips (`from`, `len`, `caps`, `vo`) of the gameplay take.
+   Where one segment's footage simply continues into the next (all the lessons; adjacent gameplay clips) they are joined
+   seamlessly: no dip to black, the zoom carries on from where it stopped, and the caption hands over. Only a real jump in
+   the footage (lessons to gameplay, a skipped stretch of gameplay) dips to black. The chunk cache keys on the plan, not
+   the code: after changing how frames are drawn, bump `VERSION` (or delete the affected chunks).
 5. `assemble.py C:\WyrdBuild`: mixes narration, the game's sound and music (ducked, -16 LUFS), crossfades hook / main / end once
    and feeds both encoders in the same pass: `Demo/WyrdHands_Demo.mp4` (H.264 CRF 14) and `Demo/WyrdHands_Demo_AV1.mp4` (`--no-av1` skips it).
 
