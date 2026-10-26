@@ -106,13 +106,13 @@ FSlateFontInfo UPuzzleHUDWidget::Font(bool bTitle, float Size, float Outline) co
 	return FSlateFontInfo(bTitle ? TitleFont : BodyFont, Size, NAME_None, OutlineSettings);
 }
 
-UTextBlock* UPuzzleHUDWidget::MakeText(const FString& Text, bool bTitle, float Size, const FLinearColor& Color, float Outline, bool bFitWidth)
+UTextBlock* UPuzzleHUDWidget::MakeText(const FString& Text, bool bTitle, float Size, const FLinearColor& Color, float Outline, bool bFitWidth, float MaxWidth)
 {
 	// Titles shrink to fit between the card's frame lines. The wide decorative face is drawn a little wider than it is
 	// measured (about 25% wider on a phone), so the limit leaves room (a card's frame lines are 830 units apart).
 	if ((bTitle || bFitWidth) && FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
 	{
-		constexpr float MaxTitleWidth = 560.f;
+		const float MaxTitleWidth = MaxWidth;   // 560 by default; the treat shop rows ask for less (they share the pill with the price)
 		const float Width = static_cast<float>(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Font(true, Size, Outline)).X);
 		if (Width > MaxTitleWidth)
 		{
@@ -944,13 +944,13 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		Add(MakeText(TEXT("someone is knocking at the door..."), false, 32.f, Lavender, 3.f), 4.f);
 		{
 			UHorizontalBox* Doors = WidgetTree->ConstructWidget<UHorizontalBox>();
-			const FVector2D DoorSize(250.f, 140.f);
-			Doors->AddChildToHorizontalBox(Btn(TEXT("TREAT"), DoorSize, Emerald, Emerald2, ActTreat))->SetPadding(FMargin(10.f, 0.f));
-			Doors->AddChildToHorizontalBox(Btn(TEXT("TRICK"), DoorSize, Ruby, Ruby2, ActTrick))->SetPadding(FMargin(10.f, 0.f));
-			Doors->AddChildToHorizontalBox(Btn(TEXT("RIDDLE"), DoorSize, Pumpkin * 0.55f, Pumpkin2, ActRiddle))->SetPadding(FMargin(10.f, 0.f));
+			const FVector2D DoorSize(222.f, 134.f);   // three doors + padding stay between the card's frame lines
+			Doors->AddChildToHorizontalBox(Btn(TEXT("TREAT"), DoorSize, Emerald, Emerald2, ActTreat))->SetPadding(FMargin(6.f, 0.f));
+			Doors->AddChildToHorizontalBox(Btn(TEXT("TRICK"), DoorSize, Ruby, Ruby2, ActTrick))->SetPadding(FMargin(6.f, 0.f));
+			Doors->AddChildToHorizontalBox(Btn(TEXT("RIDDLE"), DoorSize, Pumpkin * 0.55f, Pumpkin2, ActRiddle))->SetPadding(FMargin(6.f, 0.f));
 			Add(Doors, 40.f);
 		}
-		UTextBlock* Explain = MakeText(TEXT("treat: buy luck, a tile or a relic\ntrick: spin the wheel of fortunes\nriddle: answer a tale of the dark for luck"), false, 28.f, FLinearColor(0.9f, 0.86f, 1.f), 3.f);
+		UTextBlock* Explain = MakeText(TEXT("treat: buy luck, a tile or a relic\ntrick: spin the wheel of fortunes\nriddle: answer a tale of the dark for luck"), false, 26.f, FLinearColor(0.9f, 0.86f, 1.f), 3.f);
 		Explain->SetJustification(ETextJustify::Center);
 		Add(Explain, 16.f);
 		Add(Btn(TEXT("LATER"), FVector2D(300.f, 96.f), Amethyst, Amethyst2, ActPacketLater), 30.f);
@@ -970,10 +970,31 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			UOverlay* Face = WidgetTree->ConstructWidget<UOverlay>();
 			UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
 			UVerticalBox* Words = WidgetTree->ConstructWidget<UVerticalBox>();
-			Words->AddChildToVerticalBox(MakeText(Offer.Title, false, 34.f, FLinearColor::White, 4.f));
-			Words->AddChildToVerticalBox(MakeText(Offer.Detail, false, 22.f, FLinearColor(0.85f, 1.f, 0.85f), 3.f));
+			// The name and the description shrink to fit the pill beside the price (the long bundles used to run into the price and the rim).
+			const bool bTwoLines = Offer.Detail.Len() > 38;   // a long list goes on two lines, so the name and the list are set smaller to fit the pill
+			Words->AddChildToVerticalBox(MakeText(Offer.Title, false, bTwoLines ? 26.f : 31.f, FLinearColor::White, 4.f, true, 330.f));
+			// A long list is broken once, at the comma nearest its middle, so it sits on two lines inside the pill.
+			FString DetailLine = Offer.Detail;
+			if (bTwoLines)
+			{
+				int32 Best = INDEX_NONE;
+				for (int32 At = 0; At < DetailLine.Len() - 1; ++At)
+				{
+					if (DetailLine[At] == TEXT(',') && (Best == INDEX_NONE || FMath::Abs(At - DetailLine.Len() / 2) < FMath::Abs(Best - DetailLine.Len() / 2)))
+					{
+						Best = At;
+					}
+				}
+				if (Best != INDEX_NONE)
+				{
+					DetailLine = DetailLine.Left(Best + 1) + TEXT("\n") + DetailLine.Mid(Best + 2);
+				}
+			}
+			UTextBlock* DetailText = MakeText(DetailLine, false, bTwoLines ? 17.f : 20.f, FLinearColor(0.85f, 1.f, 0.85f), 3.f);
+			Words->AddChildToVerticalBox(DetailText);
 			UHorizontalBoxSlot* WordsSlot = Row->AddChildToHorizontalBox(Words);
 			WordsSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			WordsSlot->SetPadding(FMargin(0.f, 0.f, 22.f, 0.f));
 			WordsSlot->SetVerticalAlignment(VAlign_Center);
 			Row->AddChildToHorizontalBox(MakeText(Offer.Price, false, 38.f, PaleGold, 4.f))->SetVerticalAlignment(VAlign_Center);
 			if (UOverlaySlot* RowSlot = Face->AddChildToOverlay(Row))
@@ -982,7 +1003,7 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 				RowSlot->SetVerticalAlignment(VAlign_Center);
 				RowSlot->SetPadding(FMargin(40.f, 0.f, 40.f, 6.f));
 			}
-			const FVector2D Size(740.f, 96.f);
+			const FVector2D Size(740.f, bTwoLines ? 122.f : 102.f);
 			Add(Sized(MakeButton(Face, Size, Offer.bBundle ? Pumpkin * 0.5f : Emerald, Offer.bBundle ? Pumpkin2 : Emerald2, ActBuyTreat, Index), Size), 8.f);
 		}
 		if (GameMode && GameMode->TrickOrTreat && GameMode->TrickOrTreat->IsTestStore())

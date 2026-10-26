@@ -14,6 +14,7 @@
 namespace PuzzleLessons
 {
 	constexpr int32 Count = 10;
+	inline int32 Lesson10Step = 0;   // index of lesson 10's first step: -lessonfrom=10 starts there (a recording of just that lesson)
 	constexpr int32 BoardSide = 5;
 	const FLinearColor StartColor(0.45f, 1.f, 0.45f);
 	const FLinearColor EndColor(1.f, 0.62f, 0.2f);
@@ -60,6 +61,11 @@ void APuzzleGameMode::StartLessons()
 
 	BuildLessons();
 	LessonStepIndex = 0;
+	int32 FromLesson = 0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("lessonfrom="), FromLesson) && FromLesson >= 10)
+	{
+	LessonStepIndex = PuzzleLessons::Lesson10Step;
+	}
 	// -lessonstart=S: wait S seconds before the first lesson (a recording lets the shaders warm up first).
 	float StartDelay = 1.5f;
 	FParse::Value(FCommandLine::Get(), TEXT("lessonstart="), StartDelay);
@@ -286,6 +292,7 @@ void APuzzleGameMode::BuildLessons()
 	Step([=, this]() { PuzzleManager->UseReroll(); return 5.f; });
 
 	// 10. The Trick-or-Treat packet: the treat shop, a riddle, the wheel.
+	Lesson10Step = LessonSteps.Num();
 	Step([=, this]() {
 		Reset();
 		Tray({ Row(C::Purple, 2, D::Right) });

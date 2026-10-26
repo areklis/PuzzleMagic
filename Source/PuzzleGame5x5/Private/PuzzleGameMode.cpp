@@ -174,6 +174,16 @@ void APuzzleGameMode::StartAudioRecording(float Seconds)
 			UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, TEXT("demo_audio"), FPaths::ProjectSavedDir() / TEXT("Recording"));
 		}
 		UE_LOG(LogTemp, Display, TEXT("PuzzleRecord: audio saved"));
+		if (VideoCapture)
+		{
+			if (FrameCaptureTicker.IsValid())
+			{
+				FTSTicker::RemoveTicker(FrameCaptureTicker);
+				FrameCaptureTicker.Reset();
+			}
+			VideoCapture->Finish();
+			VideoCapture.Reset();
+		}
 		if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
 		{
 			PC->ConsoleCommand(TEXT("quit"));
@@ -193,8 +203,32 @@ void APuzzleGameMode::StartFrameCapture(const FString& Dir)
 	}));
 }
 
+void APuzzleGameMode::StartVideoCapture(const FString& File)
+{
+	// One frame per engine frame, from this frame on (the same frame the audio recording starts on). The capture is made on the
+	// first frame that has a window, which is this one in practice; the frame counter only counts captured frames.
+	FrameCaptureTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, File](float)
+	{
+		if (!VideoCapture)
+		{
+			VideoCapture = FPuzzleVideoCapture::Start(File);
+		}
+		if (VideoCapture)
+		{
+			VideoCapture->CaptureThisFrame();
+			++CapturedFrames;
+		}
+		return true;
+	}));
+}
+
 void APuzzleGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (VideoCapture)
+	{
+		VideoCapture->Finish();
+		VideoCapture.Reset();
+	}
 	if (FrameCaptureTicker.IsValid())
 	{
 		FTSTicker::RemoveTicker(FrameCaptureTicker);
@@ -550,6 +584,11 @@ void APuzzleGameMode::StartPlay()
 	{
 		StartFrameCapture(CaptureDir);
 	}
+	FString CaptureVideo;
+	if (FParse::Value(CommandLine, TEXT("capturevideo="), CaptureVideo))
+	{
+		StartVideoCapture(CaptureVideo);
+	}
 	if (FParse::Param(CommandLine, TEXT("benchlog")))
 	{
 		PhoneBench::Start();
@@ -797,6 +836,21 @@ void APuzzleGameMode::StartRound()
 				}
 			});
 		}
+			// -packetevery=S: then another packet every S seconds, so that a short recording shows all three doors (the bot
+			// takes them in turn, see -treatchoice) even when its score stays low.
+			float PacketEvery = 0.f;
+			if (FParse::Value(FCommandLine::Get(), TEXT("packetevery="), PacketEvery) && PacketEvery > 1.f)
+			{
+				FTimerHandle PacketTimer;
+				GetWorldTimerManager().SetTimer(PacketTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+				{
+					if (Flow == EPuzzleFlow::Playing && TrickOrTreat && !TrickOrTreat->IsAvailable() && !bPacketOpen)
+					{
+						TrickOrTreat->ForceArrival();
+						HandlePacketArrived();
+					}
+				}), PacketEvery, true, 2.5f + PacketEvery);
+			}
 	}
 	if (InputHandler)
 	{
@@ -1338,7 +1392,7 @@ void APuzzleGameMode::BotOpenPacket()
 	}
 	// 0 treat, 1 trick, 2 riddle: in turn, unless -treatchoice= picks one (a comma list such as riddle,trick is taken in turn).
 	FString ChoiceList;
-	FParse::Value(FCommandLine::Get(), TEXT("treatchoice="), ChoiceList);
+	FParse::Value(FCommandLine::Get(), TEXT("treatchoice="), ChoiceList, false);   // up to the next space: the default stops at the first comma
 	TArray<FString> Choices;
 	ChoiceList.ParseIntoArray(Choices, TEXT(","));
 	int32 Door = BotPackets % 3;

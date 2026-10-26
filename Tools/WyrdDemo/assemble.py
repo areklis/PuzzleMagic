@@ -6,7 +6,7 @@ music, and encodes the finished video (H.264 master plus an AV1 copy).
 
 <builddir> holds hook.mkv, main.mkv, end.mkv (hook.py, compose.py), plan.json, vo/*.wav + durations.json (narration.py),
 lessons.wav and game.wav (the game's own mix from the offline takes).
-Timeline: hook 0 -> 13.2 s; the main part starts 0.6 s before the hook ends (crossfade); the end card starts 0.6 s before the main part ends.
+One ffmpeg pass crossfades the parts and runs both encoders together. Timeline: hook 0 -> 13.2 s; the main part starts 0.6 s before the hook ends (crossfade); the end card starts 0.6 s before the main part ends.
 Audio: narration on top; the game's mix under it, ducked 7 dB while the narrator speaks; the drone under the opening, the organ under the end card;
 the whole mix is normalised to -16 LUFS with a true-peak limiter.
 """
@@ -66,6 +66,7 @@ def main():
     ap.add_argument("--no-av1", action="store_true")
     ap.add_argument("--crf", type=int, default=14)
     ap.add_argument("--av1-crf", type=int, default=22)
+    ap.add_argument("--av1-preset", type=int, default=6, help="SVT-AV1 speed: 6 is about 3x faster than 4 for a slightly larger file")
     a = ap.parse_args()
     b = os.path.abspath(a.build)
     j = lambda *p: os.path.join(b, *p)
@@ -75,12 +76,6 @@ def main():
     end_at = main_at + main_len - XF
     total = end_at + END_S
     print("hook %.1f | main %.1f at %.1f | end at %.1f | total %.1f s" % (HOOK_S, main_len, main_at, end_at, total))
-
-    # ---------------- picture: crossfade the three parts
-    master = j("video_master.mkv")
-    ff(["-i", j("hook.mkv"), "-i", j("main.mkv"), "-i", j("end.mkv"), "-filter_complex",
-        "[0:v][1:v]xfade=transition=fade:duration=%.2f:offset=%.3f[a];[a][2:v]xfade=transition=fade:duration=%.2f:offset=%.3f[v]" % (XF, main_at, XF, end_at),
-        "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-qp", "0", "-pix_fmt", "yuv444p", "-r", str(FPS), master])
 
     # ---------------- audio
     n = int((total + 1.0) * SR)
@@ -92,8 +87,6 @@ def main():
         place(vo, voice(lid), at)
     for s in plan["segments"]:
         t0 = main_at + s["start"]
-        if s.get("vo"):
-            place(vo, voice(s["vo"]), main_at + s["vo_at"])
         for c in s.get("vo_cues", []):
             place(vo, voice(c["id"]), main_at + c["at"])
         wav = j(s["src"] + ".wav")
@@ -128,15 +121,20 @@ def main():
     norm = j("audio_norm.wav")
     ff(["-i", wavp, "-af", "loudnorm=I=-16:TP=-1.5:LRA=9", "-ar", "48000", "-t", "%.2f" % total, norm])
 
-    # ---------------- encode
+    # ---------------- picture + encode, in one pass: the parts are crossfaded once and the same frames feed both encoders
+    # at the same time (no lossless master file in between).
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    ff(["-i", master, "-i", norm, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", str(a.crf), "-tune", "film",
-        "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", "%.2f" % total, a.out])
+    xf = ("[0:v][1:v]xfade=transition=fade:duration=%.2f:offset=%.3f[a];[a][2:v]xfade=transition=fade:duration=%.2f:offset=%.3f,fps=%d"
+          % (XF, main_at, XF, end_at, FPS))
+    av1 = os.path.splitext(a.out)[0] + "_AV1.mp4"
+    graph = xf + ("[v]" if a.no_av1 else ",split=2[v][v2]")
+    h264 = ["-map", "[v]", "-map", "3:a", "-c:v", "libx264", "-preset", "slow", "-crf", str(a.crf), "-tune", "film", "-pix_fmt", "yuv420p",
+            "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", "%.2f" % total, a.out]
+    svt = ["-map", "[v2]", "-map", "3:a", "-c:v", "libsvtav1", "-preset", str(a.av1_preset), "-crf", str(a.av1_crf), "-pix_fmt", "yuv420p10le", "-g", "240",
+           "-svtav1-params", "tune=0:enable-overlays=1", "-c:a", "libopus", "-b:a", "160k", "-movflags", "+faststart", "-t", "%.2f" % total, av1]
+    ff(["-i", j("hook.mkv"), "-i", j("main.mkv"), "-i", j("end.mkv"), "-i", norm, "-filter_complex", graph] + h264 + ([] if a.no_av1 else svt))
     print("wrote %s (%.1f MB)" % (a.out, os.path.getsize(a.out) / 1e6))
     if not a.no_av1:
-        av1 = os.path.splitext(a.out)[0] + "_AV1.mp4"
-        ff(["-i", master, "-i", norm, "-map", "0:v", "-map", "1:a", "-c:v", "libsvtav1", "-preset", "4", "-crf", str(a.av1_crf), "-pix_fmt", "yuv420p10le",
-            "-g", "240", "-svtav1-params", "tune=0:enable-overlays=1", "-c:a", "libopus", "-b:a", "160k", "-movflags", "+faststart", "-t", "%.2f" % total, av1])
         print("wrote %s (%.1f MB)" % (av1, os.path.getsize(av1) / 1e6))
 
 

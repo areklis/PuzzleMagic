@@ -6,6 +6,7 @@
 #include "Containers/Ticker.h"
 #include "ISubmixBufferListener.h"
 #include "CampaignData.h"
+#include "PuzzleVideoCapture.h"
 #include "PuzzleGameMode.generated.h"
 
 class AGridManager;
@@ -316,6 +317,9 @@ protected:
 	TSharedPtr<ISubmixBufferListener, ESPMode::ThreadSafe> MixCapture;
 	FTSTicker::FDelegateHandle FrameCaptureTicker;
 	int32 CapturedFrames = 0;
+	// -capturevideo=<file>: the frames streamed to ffmpeg instead of saved as PNGs (PuzzleVideoCapture.h).
+	void StartVideoCapture(const FString& File);
+	TSharedPtr<FPuzzleVideoCapture> VideoCapture;
 
 	UPROPERTY()
 	TObjectPtr<UPuzzleBotPlayer> BotPlayer;
