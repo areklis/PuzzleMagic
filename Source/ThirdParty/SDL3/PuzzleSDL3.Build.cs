@@ -1,9 +1,10 @@
 using System.IO;
 using UnrealBuildTool;
 
-public class SDL3 : ModuleRules
+// Named PuzzleSDL3, not SDL3: the engine has its own SDL3 module (Linux uses it), and two modules of one name stop UBT on Linux.
+public class PuzzleSDL3 : ModuleRules
 {
-	public SDL3(ReadOnlyTargetRules Target) : base(Target)
+	public PuzzleSDL3(ReadOnlyTargetRules Target) : base(Target)
 	{
 		Type = ModuleType.External;
 

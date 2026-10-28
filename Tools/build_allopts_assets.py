@@ -94,7 +94,7 @@ if pier and "T_PillarStone" in T:
           (expr(m, unreal.MaterialExpressionVertexNormalWS, y=-100), "InNormal"),
           (scalar_param(m, "Tile", 170.0, y=0), "InTile"),
           (vec_param(m, "Tint", unreal.LinearColor(0.42, 0.4, 0.43, 1.0), y=100), "InTint")], node)
-    ao = tex_sample(m, T["T_Pier_AO"], 250, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    ao = tex_sample(m, T["T_Pier_AO"], 250, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)  # T_Pier_AO is TC_MASKS
     nrm = tex_sample(m, T["T_Pier_N"], 400, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
     mul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, 100, -100)
     mel.connect_material_expressions(node, "", mul, "A")

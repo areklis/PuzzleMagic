@@ -13,7 +13,7 @@ Close the editor and any running game first, and never run two builds at once. T
 ensure after "Done!"; each package is retried once.
 #>
 param(
-  [switch]$Win, [switch]$Android, [switch]$SkipCompile, [switch]$DryRun, [switch]$Demo, [switch]$DemoOnly, [switch]$DemoApk, [switch]$DemoDev,
+  [switch]$Win, [switch]$Android, [switch]$SkipCompile, [switch]$SkipBuild, [switch]$DryRun, [switch]$Demo, [switch]$DemoOnly, [switch]$DemoApk, [switch]$DemoDev, [switch]$DemoLinux, [switch]$Linux,
   [string]$Ue = "",
   [string]$Jdk = "",
   [string]$Out = ""
@@ -22,7 +22,7 @@ $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $uproject = Join-Path $repo "PuzzleGame5x5.uproject"
 if ($DemoOnly) { $Demo = $true; $Win = $false; $Android = $false }
-if ($DemoApk -and -not ($Win -or $Android -or $Demo)) { $Win = $false; $Android = $false } # -DemoApk alone builds just the demo APK
+if (($DemoApk -or $DemoLinux -or $Linux) -and -not ($Win -or $Android -or $Demo)) { $Win = $false; $Android = $false } # -DemoApk, -DemoLinux or -Linux alone builds just that
 elseif (-not ($Win -or $Android -or $DemoOnly)) { $Win = $true; $Android = $true }
 if (-not $Out) { $Out = Join-Path (Split-Path -Parent $repo) "PuzzleMagic_Builds" }
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -56,8 +56,8 @@ function Run-Uat($packageArgs, $log) {
   throw "packaging failed twice: $log"
 }
 
-Stop-Leftovers
-if (-not $SkipCompile) {
+if (-not $SkipBuild) { Stop-Leftovers } # a pack-only run (-SkipBuild) leaves the editor alone
+if (-not $SkipCompile -and -not $SkipBuild) {
   & $buildBat PuzzleGame5x5Editor Win64 Development "-Project=$uproject" -WaitMutex
   if ($LASTEXITCODE -ne 0) { throw "compile failed" }
   Get-Process dotnet -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -92,6 +92,33 @@ if ($Demo) {
   python (Join-Path $repo "Tools\brand_exe.py") $gameExe.FullName --ico $ico --original "WyrdHands.exe" --name "Wyrd Hands"
   if ($LASTEXITCODE -ne 0) { throw "branding the game exe failed" }
   python (Join-Path $repo "Tools\package_windows.py") $dir (Join-Path $Out "WyrdHands_Demo_Windows.zip") --demo --launcher $launcher
+}
+
+# -DemoLinux: the demo for Linux, a Shipping build cross-compiled on Windows (Epic's toolchain; LINUX_MULTIARCH_ROOT points at it) and
+# packed by Tools/package_linux.py into WyrdHands_Demo_Linux.tar.gz (a demo marker, and WyrdHands.sh, which starts the game with
+# -NotInstalled so saves stay in its folder). Needs the engine's Linux target platform (Epic Games Launcher, UE 5.8, Options, Linux).
+# -Linux packs the full game, WyrdHands_Linux.tar.gz, from the same build (the demo is only the DemoBuild.txt marker); with both
+# switches the game is built once and packed twice. -Linux -SkipBuild packs an existing LinuxDemo folder without rebuilding.
+if ($DemoLinux -or $Linux) {
+  if (-not $env:LINUX_MULTIARCH_ROOT) { $env:LINUX_MULTIARCH_ROOT = [Environment]::GetEnvironmentVariable("LINUX_MULTIARCH_ROOT", "User") }
+  if (-not $env:LINUX_MULTIARCH_ROOT -or -not (Test-Path $env:LINUX_MULTIARCH_ROOT)) { throw "no Linux toolchain: set LINUX_MULTIARCH_ROOT (Epic's v26_clang-20.1.8-rockylinux8)" }
+  $linuxArgs = $common | ForEach-Object { $_ -replace '^-clientconfig=Development$', '-clientconfig=Shipping' }
+  # this build only: 11 of the 12 threads compile shaders (the engine leaves 3 idle by default)
+  $linuxArgs += '-AdditionalCookerOptions=-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=1'
+  $dir = Join-Path $Out "LinuxDemo"
+  if (-not $SkipBuild) { Run-Uat ($linuxArgs + @("-platform=Linux", "-archivedirectory=$dir")) (Join-Path $Out "linux_demo_build.log") }
+  $staged = Get-ChildItem $dir -Directory | Where-Object { $_.Name -like "Linux*" } | Select-Object -First 1
+  $root = if ($staged) { $staged.FullName } else { $dir }
+  if ($DemoLinux) {
+    python (Join-Path $repo "Tools\package_linux.py") $root (Join-Path $Out "WyrdHands_Demo_Linux.tar.gz")
+    if ($LASTEXITCODE -ne 0) { throw "package_linux.py failed" }
+    Write-Host "Linux demo: $(Join-Path $Out 'WyrdHands_Demo_Linux.tar.gz')"
+  }
+  if ($Linux) {
+    python (Join-Path $repo "Tools\package_linux.py") $root (Join-Path $Out "WyrdHands_Linux.tar.gz") --full
+    if ($LASTEXITCODE -ne 0) { throw "package_linux.py --full failed" }
+    Write-Host "Linux full game: $(Join-Path $Out 'WyrdHands_Linux.tar.gz')"
+  }
 }
 
 function Initialize-Android {
