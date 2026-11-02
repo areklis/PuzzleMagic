@@ -217,8 +217,16 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Puzzle|Feedback")
 	float SfxVolume = 0.8f;
 
+	bool bMuted = false;
+
 	// The volume sliders. They apply at once and are saved.
 	void SetMusicVolume(float Volume);
+
+	// The MUTE button on the play screen: silences everything (music, effects, ambience) through the engine's global
+	// volume, leaving the sliders where they are. Saved, so it stays muted on the next launch.
+	void SetMuted(bool bMute);
+	void ToggleMute() { SetMuted(!bMuted); }
+	bool IsMuted() const { return bMuted; }
 
 	// Options card. Graphics Low is the lightweight scene (reloads the map, which builds the scenery once); Fullscreen
 	// switches between a borderless full-screen window and an ordinary window (PC only).

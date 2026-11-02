@@ -126,7 +126,7 @@ private:
 	enum EAction : int32
 	{
 		ActPlay, ActPlayDemo, /* Param = the demo mode (1 or 2) */ ActRetry, ActMenu, ActHoly, ActReroll, ActHowTo, ActTutorial,
-		ActPause, ActResume, ActTakeOver, ActStartDemo, ActCourses, ActOptions, ActToggleRelics, ActToggleBonus, ActToggleGraphics, ActToggleScreen, ActToggleOrientation, ActToggleLook,
+		ActPause, ActResume, ActTakeOver, ActStartDemo, ActCourses, ActOptions, ActToggleRelics, ActToggleBonus, ActToggleGraphics, ActToggleScreen, ActToggleOrientation, ActToggleLook, ActToggleMute,
 		ActCourse,  // Param = width * 10 + height
 		ActExit,
 		ActArcade, ActArcadeStart, ActArcadeBegin, ActArcadeNext, ActArcadeRetry, // ActArcadeStart's Param = challenge to start at
@@ -221,6 +221,8 @@ private:
 	UPROPERTY() TObjectPtr<UTextBlock> LessonBodyText;
 	UPROPERTY() TObjectPtr<UTextBlock> HoldLabel;
 	UPROPERTY() TObjectPtr<UWidget> MenuButton;
+	UPROPERTY() TObjectPtr<UWidget> MuteButton;
+	UPROPERTY() TObjectPtr<UTextBlock> MuteText;
 	UPROPERTY() TObjectPtr<UWidget> CardLayer;
 	UPROPERTY() TObjectPtr<UImage> CardDim;
 	UPROPERTY() TObjectPtr<UImage> CardBg;

@@ -368,6 +368,15 @@ void UPuzzleHUDWidget::BuildHUD()
 	MenuSlot->SetPosition(FVector2D(34.f, 36.f));
 	MenuSlot->SetSize(FVector2D(170.f, 84.f));
 
+	// ---- Mute pill (next to MENU): silences music and effects; the label shows what a press will do. ----
+	MuteText = MakeText(TEXT("MUTE"), false, 84.f * 0.36f, FLinearColor::White, 4.f);
+	UButton* Mute = MakeButton(MuteText, FVector2D(210.f, 84.f), Amethyst, Amethyst2, ActToggleMute);
+	MuteButton = Mute;
+	UCanvasPanelSlot* MuteSlot = RootCanvas->AddChildToCanvas(Mute);
+	MuteSlot->SetAnchors(FAnchors(0.f, 0.f));
+	MuteSlot->SetPosition(FVector2D(222.f, 36.f));
+	MuteSlot->SetSize(FVector2D(210.f, 84.f));
+
 	// ---- Luck (top-right, under the bar): the moon's favour. Combos raise it, relics spend it,
 	// and it lights the candles. ----
 	UOverlay* Luck = WidgetTree->ConstructWidget<UOverlay>();
@@ -1216,6 +1225,7 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 	case ActRetry:   GameMode->Retry(); break;
 	case ActMenu:    GameMode->ShowMenu(); break;
 	case ActPause:   GameMode->OpenPauseMenu(); break;
+	case ActToggleMute: GameMode->ToggleMute(); break;
 	case ActResume:  GameMode->ClosePauseMenu(); break;
 	case ActTakeOver: GameMode->TakeOver(); break;
 	case ActStartDemo: GameMode->StartDemo(); break;
@@ -1836,6 +1846,8 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 		}
 	}
 	MenuButton->SetVisibility(bPlayingView ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	MuteButton->SetVisibility(bPlayingView ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	MuteText->SetText(FText::FromString(GameMode->IsMuted() ? TEXT("UNMUTE") : TEXT("MUTE")));
 
 	// Trick-or-Treat: the packet button bobs and glows while one waits; the wheel spins down to its fortune.
 	const bool bPacketWaiting = GameMode->TrickOrTreat && GameMode->TrickOrTreat->IsAvailable() && !GameMode->bPacketOpen && GameMode->Flow == EPuzzleFlow::Playing;

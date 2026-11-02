@@ -42,6 +42,10 @@ public:
 	UPROPERTY()
 	float SfxVolume = 0.8f;
 
+	// The MUTE button on the play screen.
+	UPROPERTY()
+	bool bMuted = false;
+
 	// Options card: Graphics Low (the lightweight scene) on a PC, and the window mode the player chose
 	// (-1 not chosen yet: the engine's own setting stays; 0 windowed, 1 fullscreen).
 	UPROPERTY()

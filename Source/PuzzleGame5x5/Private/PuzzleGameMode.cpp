@@ -387,6 +387,8 @@ void APuzzleGameMode::StartPlay()
 	{
 		MusicVolume = SaveGame->MusicVolume;
 		SfxVolume = SaveGame->SfxVolume;
+		bMuted = SaveGame->bMuted;
+		FApp::SetVolumeMultiplier(bMuted ? 0.f : 1.f);
 #if PLATFORM_ANDROID || PLATFORM_IOS
 		ApplyOrientation();
 #endif
@@ -736,6 +738,18 @@ void APuzzleGameMode::SetMusicVolume(float Volume)
 	if (SaveGame)
 	{
 		SaveGame->MusicVolume = MusicVolume;
+		SaveGame->Save();
+	}
+}
+
+void APuzzleGameMode::SetMuted(bool bMute)
+{
+	bMuted = bMute;
+	// The engine's global volume multiplier scales every sound the audio device plays, whatever started it.
+	FApp::SetVolumeMultiplier(bMuted ? 0.f : 1.f);
+	if (SaveGame)
+	{
+		SaveGame->bMuted = bMuted;
 		SaveGame->Save();
 	}
 }
