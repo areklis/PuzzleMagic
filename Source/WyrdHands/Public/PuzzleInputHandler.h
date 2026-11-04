@@ -11,7 +11,7 @@ class UPuzzleManager;
 class UPuzzleSDLGamepadSubsystem;
 
 UCLASS()
-class PUZZLEGAME5X5_API APuzzleInputHandler : public AActor
+class WYRDHANDS_API APuzzleInputHandler : public AActor
 {
 	GENERATED_BODY()
 

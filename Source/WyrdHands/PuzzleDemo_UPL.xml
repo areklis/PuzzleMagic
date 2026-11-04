@@ -2,7 +2,7 @@
 <!--
 The demo APK asks for no network or purchase permissions. The engine writes INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE and
 CHECK_LICENSE into every Android manifest (UEDeployAndroid.cs) and BILLING when in-app purchases are on; this removes them again (the engine's startup is patched so it copes without ACCESS_NETWORK_STATE).
-The game makes no network connections, takes no purchases and does no licence check. It is attached by PuzzleGame5x5.Build.cs only
+The game makes no network connections, takes no purchases and does no licence check. It is attached by WyrdHands.Build.cs only
 when the build runs with PUZZLE_DEMO=1 (Tools/build_packages.ps1 -DemoApk), so other builds keep the engine's manifest.
 Kept: WAKE_LOCK (the screen stays on while playing), VIBRATE (the haptics), MODIFY_AUDIO_SETTINGS (the music and effects).
 -->

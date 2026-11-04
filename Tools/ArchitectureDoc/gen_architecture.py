@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generates Architecture.html in the project root: the interactive architecture guide for Puzzle Magic.
+"""Generates Architecture.html in the project root: the interactive architecture guide for Wyrd Hands.
 
 What comes from the code (so the page can't drift from it):
-  * every class, struct, enum and namespace in Source/PuzzleGame5x5/Public, with members, signatures,
+  * every class, struct, enum and namespace in Source/WyrdHands/Public, with members, signatures,
     UPROPERTY/UFUNCTION specifiers, section headings and doc comments (a small C++ header parser);
   * every relationship arrow is checked against the .cpp line(s) that make it true: if a call or a
     spawn disappears from the code, generation fails and names the stale arrow;
@@ -24,7 +24,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
-SRC = os.path.join(PROJ, "Source", "PuzzleGame5x5")
+SRC = os.path.join(PROJ, "Source", "WyrdHands")
 PUBLIC = os.path.join(SRC, "Public")
 PRIVATE = os.path.join(SRC, "Private")
 TEMPLATE = os.path.join(HERE, "template.html")
@@ -522,7 +522,7 @@ EDGE_KINDS = [
     ("lib", "Uses a library"),
 ]
 
-# (from, to, kind, label, [(file in Source/PuzzleGame5x5/Private, regex), ...]) -- every regex must match.
+# (from, to, kind, label, [(file in Source/WyrdHands/Private, regex), ...]) -- every regex must match.
 GM = "PuzzleGameMode.cpp"
 RELATIONS = [
     ("APuzzleGameMode", "UPuzzleManager", "own", "creates the rules", [(GM, r"NewObject<UPuzzleManager>")]),
@@ -887,7 +887,7 @@ def main():
     arch_svg = "".join(a)
 
     folders = [
-        ("Source/PuzzleGame5x5", "All game code: Public headers, Private sources."),
+        ("Source/WyrdHands", "All game code: Public headers, Private sources."),
         ("Source/MeshOptimizer", "meshoptimizer 1.3, compiled with the project."),
         ("Source/ThirdParty", "SDL3 and FastNoise2 as prebuilt external modules (Win64 libraries)."),
         ("Plugins", "RealtimeMeshComponent (source)."),
@@ -897,7 +897,7 @@ def main():
         ("RawAudio", "Synthesized .wav files the import script reads."),
         ("RawTextures", "Generated stone textures and their normal maps."),
         ("RawMeshes", "The Blender pier (.fbx) and its bakes."),
-        ("Demo", "PuzzleMagic_Demo.mp4."),
+        ("Demo", "WyrdHands_Demo.mp4."),
     ]
     for path, _ in folders:
         if not os.path.exists(os.path.join(PROJ, path)):
@@ -1138,7 +1138,7 @@ def main():
 <p class="kicker">Nothing in <code>Content/</code> is drawn or recorded by hand. Scripts generate it, editor commandlets import it, and C++ picks it up.</p>
 <figure>
   <div class="fig-scroll">{svg}</div>
-  <figcaption>Commandlet runs look like <code>UnrealEditor-Cmd.exe PuzzleGame5x5.uproject -run=pythonscript -script=Tools\\build_eldritch_fx.py</code>. Close the running game first: it locks the map and the module DLL.</figcaption>
+  <figcaption>Commandlet runs look like <code>UnrealEditor-Cmd.exe WyrdHands.uproject -run=pythonscript -script=Tools\\build_eldritch_fx.py</code>. Close the running game first: it locks the map and the module DLL.</figcaption>
 </figure>
 {scripts}
 <p>{unscripted}</p>
@@ -1191,9 +1191,9 @@ def main():
 <p>Add these to the game's command line (after <code>-game</code>). Read in the files shown.</p>
 {flags}
 <h3>Build, rebuild, regenerate</h3>
-<pre class="cmd">"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Build\\BatchFiles\\Build.bat" PuzzleGame5x5Editor Win64 Development -Project="C:\\Unreal Projects\\PuzzleGame5x5\\PuzzleGame5x5.uproject" -WaitMutex
+<pre class="cmd">"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Build\\BatchFiles\\Build.bat" WyrdHandsEditor Win64 Development -Project="C:\\Unreal Projects\\WyrdHands\\WyrdHands.uproject" -WaitMutex
 
-"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" "C:\\Unreal Projects\\PuzzleGame5x5\\PuzzleGame5x5.uproject" -run=pythonscript -script="C:\\Unreal Projects\\PuzzleGame5x5\\Tools\\build_eldritch_fx.py"
+"C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" "C:\\Unreal Projects\\WyrdHands\\WyrdHands.uproject" -run=pythonscript -script="C:\\Unreal Projects\\WyrdHands\\Tools\\build_eldritch_fx.py"
 
 python Tools\\ArchitectureDoc\\gen_architecture.py</pre>
 <h3>Tunables</h3>

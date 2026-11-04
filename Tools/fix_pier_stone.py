@@ -5,8 +5,8 @@
 # M_GroundMist2 long ago, but /Game/Materials is always cooked, so it was cooked (and failed) in every build.
 import unreal
 
-exec(open(r"C:\Unreal Projects\PuzzleGame5x5\Tools\arcane_head.py", encoding="utf-8").read())
-src = open(r"C:\Unreal Projects\PuzzleGame5x5\Tools\build_allopts_assets.py", encoding="utf-8").read()
+exec(open(r"C:\Unreal Projects\WyrdHands\Tools\arcane_head.py", encoding="utf-8").read())
+src = open(r"C:\Unreal Projects\WyrdHands\Tools\build_allopts_assets.py", encoding="utf-8").read()
 # the helpers and the triplanar code, without the imports the full script does
 start = src.index("def tex_object(")
 end = src.index('if pier and "T_PillarStone" in T:')

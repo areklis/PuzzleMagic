@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Puzzle Magic Halloween demo: title card, the in-game How-to-play lessons (-lessons), slow bot gameplay and an
+"""Wyrd Hands Halloween demo: title card, the in-game How-to-play lessons (-lessons), slow bot gameplay and an
 end card, each with the game's own audio mix. 1280x720, 30 fps, H.264 + AAC, sized under 25 MB.
 
-    python Tools/make_lessons_video.py <workdir> [--out Demo/PuzzleMagic_Halloween_Lessons.mp4]
+    python Tools/make_lessons_video.py <workdir> [--out Demo/WyrdHands_Halloween_Lessons.mp4]
 
 <workdir> holds two takes made with Tools/record_video.ps1 and -recordaudio=N:
     lessons.mp4, stamp_lessons.txt, lessons_audio.wav, lessons_log.txt   (-lessons -lessonstart=S)
@@ -49,7 +49,7 @@ def main(work, out, game_seconds):
 
     run(["-ss", "40", "-i", j("game.mp4"), "-frames:v", "1", j("bgframe.png")])
     title = card(work, "title.png", "PUZZLE MAGIC", "How to play - a Halloween puzzle of skeleton hands", j("bgframe.png"))
-    end = card(work, "end.png", "TRICK OR TREAT", "Puzzle Magic - every night", j("bgframe.png"))
+    end = card(work, "end.png", "TRICK OR TREAT", "Wyrd Hands - every night", j("bgframe.png"))
 
     parts = [(j("c_title.mp4"), TITLE_S), (j("c_lessons.mp4"), l_dur), (j("c_game.mp4"), game_seconds), (j("c_end.mp4"), END_S)]
     still(title, TITLE_S, parts[0][0])
@@ -96,7 +96,7 @@ def main(work, out, game_seconds):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("workdir")
-    ap.add_argument("--out", default=os.path.join(ROOT, "Demo", "PuzzleMagic_Halloween_Lessons.mp4"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "Demo", "WyrdHands_Halloween_Lessons.mp4"))
     ap.add_argument("--game-seconds", type=float, default=60.0)
     a = ap.parse_args()
     main(os.path.abspath(a.workdir), os.path.abspath(a.out), a.game_seconds)

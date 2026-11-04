@@ -5,7 +5,7 @@
 #include "PuzzleSaveGame.generated.h"
 
 UCLASS()
-class PUZZLEGAME5X5_API UPuzzleSaveGame : public USaveGame
+class WYRDHANDS_API UPuzzleSaveGame : public USaveGame
 {
 	GENERATED_BODY()
 

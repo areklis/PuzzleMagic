@@ -19,7 +19,7 @@ struct FPuzzleClearEvent
 
 // The rules: scoring, the combo window, move budget, relics and luck. The board itself (cells, tray, visuals) lives in AGridManager.
 UCLASS(BlueprintType)
-class PUZZLEGAME5X5_API UPuzzleManager : public UObject
+class WYRDHANDS_API UPuzzleManager : public UObject
 {
 	GENERATED_BODY()
 

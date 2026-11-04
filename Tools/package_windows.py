@@ -2,7 +2,7 @@
 
     python Tools/package_windows.py <WindowsPortable folder> <output.zip> [--demo]
 
-With --demo the zip is the demo build: the same files plus PuzzleGame5x5/DemoBuild.txt (the game reads it at startup, see
+With --demo the zip is the demo build: the same files plus WyrdHands/DemoBuild.txt (the game reads it at startup, see
 PuzzleDemo.h), in a WyrdHands_Demo folder, without the campaign editor.
 
 Uses Python's zipfile with forward-slash paths: Compress-Archive writes backslashes, which other extractors reject
@@ -14,12 +14,12 @@ import os, shutil, sys, zipfile
 
 src, out = sys.argv[1], sys.argv[2]
 demo = "--demo" in sys.argv[3:]
-# --launcher <exe>: replaces the root PuzzleGame5x5.exe (Tools/DemoLauncher builds one that starts the game with -NotInstalled, so a
+# --launcher <exe>: replaces the root WyrdHands.exe (Tools/DemoLauncher builds one that starts the game with -NotInstalled, so a
 # Shipping game saves next to itself instead of in AppData).
 launcher = sys.argv[sys.argv.index("--launcher") + 1] if "--launcher" in sys.argv else None
 top = "WyrdHands_Demo" if demo else "WyrdHands_Windows"
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-shutil.rmtree(os.path.join(src, "PuzzleGame5x5", "Saved"), ignore_errors=True)
+shutil.rmtree(os.path.join(src, "WyrdHands", "Saved"), ignore_errors=True)
 if os.path.exists(out):
     os.remove(out)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
@@ -29,12 +29,12 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             rel = os.path.relpath(full, src).replace(os.sep, "/")
             if demo and (f.lower().endswith(".pdb") or f.startswith("Manifest_")):
                 continue  # debug symbols and the build's file lists are not for players
-            if launcher and rel == "PuzzleGame5x5.exe":
+            if launcher and rel == "WyrdHands.exe":
                 full = launcher
                 rel = os.path.basename(launcher)  # the launcher is named for the game (WyrdHands.exe)
             z.write(full, top + "/" + rel)
     if demo:
-        z.writestr(top + "/PuzzleGame5x5/DemoBuild.txt", "The game is a demo while this file sits here: 7x7 board, 5000 points, tutorial, Desk theme only.\n")
+        z.writestr(top + "/WyrdHands/DemoBuild.txt", "The game is a demo while this file sits here: 7x7 board, 5000 points, tutorial, Desk theme only.\n")
     else:
         z.write(os.path.join(repo, "Tools", "CampaignEditor", "campaign_editor.html"), top + "/CampaignEditor/campaign_editor.html")
         for name in ("arcade.json", "tutorial.json"):

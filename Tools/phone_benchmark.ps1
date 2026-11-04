@@ -85,7 +85,7 @@ try {
   Sh "am force-stop $Package" | Out-Null
   if (-not $Baseline) {
     $UeArgs = ('-benchlog ' + $UeArgs).Trim()
-    $dir = "/sdcard/Android/data/$Package/files/UnrealGame/PuzzleGame5x5/PuzzleGame5x5"
+    $dir = "/sdcard/Android/data/$Package/files/UnrealGame/WyrdHands/WyrdHands"
     Sh "mkdir -p $dir; echo '$UeArgs' > $dir/UECommandLine.txt" | Out-Null
   }
   Sh 'input keyevent KEYCODE_HOME' | Out-Null

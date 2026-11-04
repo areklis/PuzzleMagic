@@ -20,7 +20,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$uproject = Join-Path $repo "PuzzleGame5x5.uproject"
+$uproject = Join-Path $repo "WyrdHands.uproject"
 if ($DemoOnly) { $Demo = $true; $Win = $false; $Android = $false }
 if (($DemoApk -or $DemoLinux -or $Linux) -and -not ($Win -or $Android -or $Demo)) { $Win = $false; $Android = $false } # -DemoApk, -DemoLinux or -Linux alone builds just that
 elseif (-not ($Win -or $Android -or $DemoOnly)) { $Win = $true; $Android = $true }
@@ -58,7 +58,7 @@ function Run-Uat($packageArgs, $log) {
 
 if (-not $SkipBuild) { Stop-Leftovers } # a pack-only run (-SkipBuild) leaves the editor alone
 if (-not $SkipCompile -and -not $SkipBuild) {
-  & $buildBat PuzzleGame5x5Editor Win64 Development "-Project=$uproject" -WaitMutex
+  & $buildBat WyrdHandsEditor Win64 Development "-Project=$uproject" -WaitMutex
   if ($LASTEXITCODE -ne 0) { throw "compile failed" }
   Get-Process dotnet -ErrorAction SilentlyContinue | Stop-Process -Force
 }
@@ -144,7 +144,7 @@ function Reset-AndroidIfFlavorChanged([string]$Config, [string]$Flavor) {
   if ($last -ne $Flavor) {
     Write-Host "Android $Config was last built as '$last', now '$Flavor': clearing its objects and library"
     $suffix = if ($Config -eq "Shipping") { "-Android-Shipping" } else { "" }
-    Get-ChildItem (Join-Path $repo "Binaries\Android") -Filter "PuzzleGame5x5$suffix*" -ErrorAction SilentlyContinue |
+    Get-ChildItem (Join-Path $repo "Binaries\Android") -Filter "WyrdHands$suffix*" -ErrorAction SilentlyContinue |
       Where-Object { $Config -eq "Shipping" -or $_.Name -notlike "*Shipping*" } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Get-ChildItem (Join-Path $repo "Intermediate\Build\Android") -Recurse -Directory -Filter $Config -ErrorAction SilentlyContinue |
       Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -178,7 +178,7 @@ if ($Android) {
   $dir = Join-Path $Out "AndroidDev"
   Reset-AndroidIfFlavorChanged "Development" "full"
   Run-Uat ($common + @("-platform=Android", "-cookflavor=ASTC", "-package", "-archivedirectory=$dir")) (Join-Path $Out "android_dev_build.log")
-  Copy-Item (Join-Path $dir "PuzzleGame5x5-arm64.apk") (Join-Path $Out "WyrdHands_Android_test.apk") -Force
+  Copy-Item (Join-Path $dir "WyrdHands-arm64.apk") (Join-Path $Out "WyrdHands_Android_test.apk") -Force
   Write-Host "APK: $(Join-Path $Out 'WyrdHands_Android_test.apk')"
 }
 Write-Host "done"

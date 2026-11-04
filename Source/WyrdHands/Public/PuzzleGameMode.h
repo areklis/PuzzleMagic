@@ -29,7 +29,7 @@ enum class EPuzzleFlow : uint8
 };
 
 UCLASS()
-class PUZZLEGAME5X5_API APuzzleGameMode : public AGameModeBase
+class WYRDHANDS_API APuzzleGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
 

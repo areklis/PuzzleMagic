@@ -8,7 +8,7 @@ class UPuzzleHUDWidget;
 
 // Host for the UMG game UI (UPuzzleHUDWidget), created as soon as the HUD exists.
 UCLASS()
-class PUZZLEGAME5X5_API APuzzleHUD : public AHUD
+class WYRDHANDS_API APuzzleHUD : public AHUD
 {
 	GENERATED_BODY()
 

@@ -1,8 +1,8 @@
 using UnrealBuildTool;
 
-public class PuzzleGame5x5 : ModuleRules
+public class WyrdHands : ModuleRules
 {
-	public PuzzleGame5x5(ReadOnlyTargetRules Target) : base(Target)
+	public WyrdHands(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 

@@ -2,10 +2,10 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.8",
 	"Category": "",
-	"Description": "Puzzle Magic: a route puzzle. Drag pieces onto the board and chain tiles into routes.",
+	"Description": "Wyrd Hands: a route puzzle. Drag pieces onto the board and chain tiles into routes.",
 	"Modules": [
 		{
-			"Name": "PuzzleGame5x5",
+			"Name": "WyrdHands",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		}

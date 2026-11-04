@@ -1,13 +1,13 @@
 using UnrealBuildTool;
 using System.Collections.Generic;
 
-public class PuzzleGame5x5EditorTarget : TargetRules
+public class WyrdHandsEditorTarget : TargetRules
 {
-	public PuzzleGame5x5EditorTarget(TargetInfo Target) : base(Target)
+	public WyrdHandsEditorTarget(TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Editor;
 		DefaultBuildSettings = BuildSettingsVersion.Latest;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
-		ExtraModuleNames.Add("PuzzleGame5x5");
+		ExtraModuleNames.Add("WyrdHands");
 	}
 }

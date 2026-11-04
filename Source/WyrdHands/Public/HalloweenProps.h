@@ -13,7 +13,7 @@ class UMaterialInstanceDynamic;
 // Halloween scenery on either side of the board: two iron cauldrons of bubbling lime-green liquid with steam
 // curling up from them, and bats that circle above the cauldrons or cross the top of the scene.
 UCLASS()
-class PUZZLEGAME5X5_API AHalloweenProps : public AActor
+class WYRDHANDS_API AHalloweenProps : public AActor
 {
 	GENERATED_BODY()
 

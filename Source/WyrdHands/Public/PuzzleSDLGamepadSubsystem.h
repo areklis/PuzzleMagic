@@ -12,7 +12,7 @@ struct SDL_Gamepad;
 // than Unreal's native input mapping (SDL3 maintains a large community
 // controller database and normalizes button layouts across vendors).
 UCLASS()
-class PUZZLEGAME5X5_API UPuzzleSDLGamepadSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
+class WYRDHANDS_API UPuzzleSDLGamepadSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
 {
 	GENERATED_BODY()
 

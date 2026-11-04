@@ -12,7 +12,7 @@ MODELS = ["ArmChair_01", "side_table_tall_01", "wooden_bookshelf_worn", "mantel_
 TEXTURES = {"red_brick_03": "2k", "herringbone_parquet": "2k", "painted_plaster_wall": "1k", "bark_willow": "1k",
             "wood_planks_dirt": "1k", "cobblestone_floor_08": "1k", "fabric_pattern_07": "1k", "dark_wood": "1k"}
 HDRI = ("cobblestone_street_night", "2k")
-UA = {"User-Agent": "PuzzleMagic-ad-builder"}
+UA = {"User-Agent": "WyrdHands-ad-builder"}
 
 
 def get(url, dst):

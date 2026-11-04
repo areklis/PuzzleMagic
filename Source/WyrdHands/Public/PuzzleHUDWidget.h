@@ -76,7 +76,7 @@ public:
 // by the M_UIPanel shader, embossed M_UIIcon coins, Lilita One / Cinzel Decorative type.
 // It polls the rules for numbers and receives one-shot events for popups and cards.
 UCLASS()
-class PUZZLEGAME5X5_API UPuzzleHUDWidget : public UUserWidget
+class WYRDHANDS_API UPuzzleHUDWidget : public UUserWidget
 {
 	GENERATED_BODY()
 

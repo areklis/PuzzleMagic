@@ -13,7 +13,7 @@ class UMaterialInstanceDynamic;
 // twinkling star sparkles, glow sweeps, expanding rings and streams of glowing liquid that run along a cleared route.
 // Destroys itself once every effect has finished.
 UCLASS()
-class PUZZLEGAME5X5_API APuzzleFX : public AActor
+class WYRDHANDS_API APuzzleFX : public AActor
 {
 	GENERATED_BODY()
 

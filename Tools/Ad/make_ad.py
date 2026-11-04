@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Puzzle Magic Halloween ad (quick cut): a Halloween-night cold open in type, firelight and sound, a knock, the
+"""Wyrd Hands Halloween ad (quick cut): a Halloween-night cold open in type, firelight and sound, a knock, the
 kids at the door, then real gameplay with the Trick-or-Treat packet, narrated, and an end card.
 
     KOKORO_DIR=<dir with kokoro-v1.0.onnx and voices-v1.0.bin> python Tools/Ad/make_ad.py <gameplay.mp4>
 
 <gameplay.mp4> is a PrintWindow capture of a 1280x720 game window (-demo -treatpacket -treatchoice=trick
 -treatoffer=3 -tricksegment=4: a bundle bought, then the wheel); CLIP_CUTS below pick its beats. Needs numpy, Pillow, soundfile, kokoro-onnx and ffmpeg.
-Output: Demo/PuzzleMagic_Halloween_Ad.mp4 (1920x1080, 30 fps).
+Output: Demo/WyrdHands_Halloween_Ad.mp4 (1920x1080, 30 fps).
 """
 import math, os, subprocess, sys, tempfile, wave
 import numpy as np
@@ -35,7 +35,7 @@ VO = [
     ("n_packet", "bm_george", 0.86, 0.97, "Every three hundred points, someone knocks. Treat yourself, to a single sweet, or a Halloween bundle."),
     ("n_trick", "bm_george", 0.86, 0.97, "Or dare a trick, and spin the wheel of fortunes."),
     ("n_luck", "bm_george", 0.86, 0.97, "Keep your luck, or the dark wakes."),
-    ("n_end", "bm_george", 0.82, 0.97, "Puzzle Magic. Trick or treat, every night."),
+    ("n_end", "bm_george", 0.82, 0.97, "Wyrd Hands. Trick or treat, every night."),
 ]
 
 
@@ -286,7 +286,7 @@ def main():
         w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
     out_dir = os.path.join(ROOT, "Demo")
-    out = os.path.join(out_dir, "PuzzleMagic_Halloween_Ad.mp4")
+    out = os.path.join(out_dir, "WyrdHands_Halloween_Ad.mp4")
     subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
                            "-c:a", "aac", "-b:a", "160k", "-t", "%.2f" % total, "-movflags", "+faststart", out])
     print("wrote", out, "%.1fs" % total, "%.1f MB" % (os.path.getsize(out) / 1e6))

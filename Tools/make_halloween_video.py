@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puzzle Magic Halloween video: title card, the six How-to-play pages, real gameplay with the game's own audio mix,
+"""Wyrd Hands Halloween video: title card, the six How-to-play pages, real gameplay with the game's own audio mix,
 and an end card. 1280x720, 30 fps, H.264 + AAC, sized to stay under 25 MB.
 
     python Tools/make_halloween_video.py <workdir> [--page-seconds 5] [--game-seconds 52] [--out Demo/<name>.mp4]
@@ -9,7 +9,7 @@ and an end card. 1280x720, 30 fps, H.264 + AAC, sized to stay under 25 MB.
     game.mp4               the recording (-demo -treatpacket -treatchoice=trick -treatoffer=3 -tricksegment=4 -bonustiles)
     stamp.txt              UTC time of game.mp4 frame 0
     demo_audio.wav, log_start.txt   the game's audio mix (-recordaudio=N) and the UTC time of its "PuzzleRecord: audio recording started" line
-Needs Pillow, numpy and ffmpeg. Output: Demo/PuzzleMagic_Halloween_Tutorial.mp4
+Needs Pillow, numpy and ffmpeg. Output: Demo/WyrdHands_Halloween_Tutorial.mp4
 """
 import datetime, os, subprocess, sys
 import numpy as np
@@ -20,7 +20,7 @@ W, H, FPS = 1280, 720, 30
 FONTS = os.path.join(ROOT, "Content", "UI", "Fonts")
 TITLE = os.path.join(FONTS, "CinzelDecorative-Black.ttf")
 BODY = os.path.join(FONTS, "LilitaOne-Regular.ttf")
-OUT = os.path.join(ROOT, "Demo", "PuzzleMagic_Halloween_Tutorial.mp4")
+OUT = os.path.join(ROOT, "Demo", "WyrdHands_Halloween_Tutorial.mp4")
 TARGET_BYTES = 23_500_000          # the limit is 25 MB; leave headroom
 
 TITLE_S, PAGE_S, XFADE, GAME_S, END_S = 4.0, 5.0, 0.6, 52.0, 4.0
@@ -58,7 +58,7 @@ def main(work):
     # --- still cards --------------------------------------------------------------------------------
     run(["-ss", "6", "-i", os.path.join(work, "game.mp4"), "-frames:v", "1", os.path.join(work, "bgframe.png")])
     title = card(work, "title.png", "PUZZLE MAGIC", "A Halloween puzzle of skeleton hands", os.path.join(work, "bgframe.png"))
-    end = card(work, "end.png", "TRICK OR TREAT", "Puzzle Magic - every night", os.path.join(work, "bgframe.png"))
+    end = card(work, "end.png", "TRICK OR TREAT", "Wyrd Hands - every night", os.path.join(work, "bgframe.png"))
 
     # --- video: each segment to a clip, then crossfade the stills and cut to the gameplay ------------
     clips = []

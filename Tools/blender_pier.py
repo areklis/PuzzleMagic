@@ -12,7 +12,7 @@ import os
 import bpy
 import bmesh
 
-OUT = r"C:\Unreal Projects\PuzzleGame5x5\RawMeshes"
+OUT = r"C:\Unreal Projects\WyrdHands\RawMeshes"
 os.makedirs(OUT, exist_ok=True)
 HEIGHT = 16.0
 

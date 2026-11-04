@@ -11,7 +11,7 @@ class UPuzzleManager;
 // combination it could legally play and takes the highest-scoring one.
 // Used to drive an "auto-play" demo mode rather than as a serious solver.
 UCLASS(BlueprintType)
-class PUZZLEGAME5X5_API UPuzzleBotPlayer : public UObject
+class WYRDHANDS_API UPuzzleBotPlayer : public UObject
 {
 	GENERATED_BODY()
 

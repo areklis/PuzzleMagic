@@ -10,7 +10,7 @@ class UCameraComponent;
 // (the game is landscape only), with an optional screen shake. It positions itself
 // because the GameMode only copies a PlayerStart's yaw, never its pitch.
 UCLASS()
-class PUZZLEGAME5X5_API APuzzleCameraPawn : public APawn
+class WYRDHANDS_API APuzzleCameraPawn : public APawn
 {
 	GENERATED_BODY()
 

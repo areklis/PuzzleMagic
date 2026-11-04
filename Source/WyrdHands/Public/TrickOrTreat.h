@@ -50,7 +50,7 @@ struct FTreatOffer
 // wheel of eight fortunes, half good and half bad. The rules live here, the cards in UPuzzleHUDWidget, the flow
 // in APuzzleGameMode.
 UCLASS()
-class PUZZLEGAME5X5_API UTrickOrTreat : public UObject
+class WYRDHANDS_API UTrickOrTreat : public UObject
 {
 	GENERATED_BODY()
 

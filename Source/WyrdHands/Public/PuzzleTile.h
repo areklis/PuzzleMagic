@@ -14,7 +14,7 @@ class UMaterialInstanceDynamic;
 // Rounded bevelled enamel block with a gold bezel border and a gold triangle inlay that
 // shows the direction a route flows through it. The box collision root is what simulates physics when the tile is cleared.
 UCLASS()
-class PUZZLEGAME5X5_API APuzzleTile : public AActor
+class WYRDHANDS_API APuzzleTile : public AActor
 {
 	GENERATED_BODY()
 

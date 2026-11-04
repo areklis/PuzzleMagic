@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Puzzle Magic Halloween demo from offline renders: title card, the How-to-play lessons, slow bot gameplay and an
+"""Wyrd Hands Halloween demo from offline renders: title card, the How-to-play lessons, slow bot gameplay and an
 end card, encoded with SVT-AV1 (10-bit) and Opus in an .mp4, at the best quality that stays under a size limit.
 
-    python Tools/make_offline_video.py <capturedir> [--out Demo/PuzzleMagic_Halloween_Demo_AV1.mp4] [--max-mb 24.5]
+    python Tools/make_offline_video.py <capturedir> [--out Demo/WyrdHands_Halloween_Demo_AV1.mp4] [--max-mb 24.5]
 
 <capturedir> holds two takes rendered with -UseFixedTimeStep -FPS=30 -DeterministicAudio -captureframes=<dir> -recordaudio=N
 (game time then advances exactly 1/30 s per saved frame, so frame k is at k/30 s in the take's audio):
@@ -40,7 +40,7 @@ def main(cap, out, max_mb):
 
     run(["-i", os.path.join(cap, "game", "f_%06d.png" % int(40 * FPS)), j("bgframe.png")])
     title = card(tmp, "title.png", "PUZZLE MAGIC", "How to play - a Halloween puzzle of skeleton hands", j("bgframe.png"))
-    end = card(tmp, "end.png", "TRICK OR TREAT", "Puzzle Magic - every night", j("bgframe.png"))
+    end = card(tmp, "end.png", "TRICK OR TREAT", "Wyrd Hands - every night", j("bgframe.png"))
 
     parts = [(j("c_title.mkv"), TITLE_S), (j("c_lessons.mkv"), l_dur), (j("c_game.mkv"), g_dur), (j("c_end.mkv"), END_S)]
     still(title, TITLE_S, parts[0][0])
@@ -101,7 +101,7 @@ def main(cap, out, max_mb):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("capturedir")
-    ap.add_argument("--out", default=os.path.join(ROOT, "Demo", "PuzzleMagic_Halloween_Demo_AV1.mp4"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "Demo", "WyrdHands_Halloween_Demo_AV1.mp4"))
     ap.add_argument("--max-mb", type=float, default=24.5)
     a = ap.parse_args()
     main(os.path.abspath(a.capturedir), os.path.abspath(a.out), a.max_mb)

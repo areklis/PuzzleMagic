@@ -15,7 +15,7 @@ class USpotLightComponent;
 // play area. Real geometry from the engine's basic shapes and two small materials (M_DeskWood, M_DeskProp), so it is cheap enough
 // for every device and needs no pre-rendered picture in the lightweight mode.
 UCLASS()
-class PUZZLEGAME5X5_API ADeskEnvironment : public AActor
+class WYRDHANDS_API ADeskEnvironment : public AActor
 {
 	GENERATED_BODY()
 

@@ -45,7 +45,7 @@ struct FClearResult
 // and all board/tray visuals.
 // Landscape layout: board on top, tray row underneath.
 UCLASS()
-class PUZZLEGAME5X5_API AGridManager : public AActor
+class WYRDHANDS_API AGridManager : public AActor
 {
 	GENERATED_BODY()
 

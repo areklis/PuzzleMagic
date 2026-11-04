@@ -1,13 +1,13 @@
 using UnrealBuildTool;
 using System.Collections.Generic;
 
-public class PuzzleGame5x5Target : TargetRules
+public class WyrdHandsTarget : TargetRules
 {
-	public PuzzleGame5x5Target(TargetInfo Target) : base(Target)
+	public WyrdHandsTarget(TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Game;
 		DefaultBuildSettings = BuildSettingsVersion.Latest;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
-		ExtraModuleNames.Add("PuzzleGame5x5");
+		ExtraModuleNames.Add("WyrdHands");
 	}
 }

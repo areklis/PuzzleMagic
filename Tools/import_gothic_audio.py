@@ -1,7 +1,7 @@
 import unreal
 
 eal = unreal.EditorAssetLibrary
-raw_dir = r"C:\Unreal Projects\PuzzleGame5x5\RawAudio"
+raw_dir = r"C:\Unreal Projects\WyrdHands\RawAudio"
 dest = "/Game/Audio"
 import sys
 

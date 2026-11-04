@@ -14,7 +14,7 @@ class UMaterialInterface;
 // windows (real openings, so moonlight can shaft through volumetric fog),
 // columns, and flickering candles. The play area gets its own soft key light.
 UCLASS()
-class PUZZLEGAME5X5_API AGothicEnvironment : public AActor
+class WYRDHANDS_API AGothicEnvironment : public AActor
 {
 	GENERATED_BODY()
 
