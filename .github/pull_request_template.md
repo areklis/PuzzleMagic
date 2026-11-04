@@ -1,4 +1,4 @@
-Jira: KAN-
+Jira: (WHWINDOWS-, WHLINUX-, WHANDROID- or WH- for shared work)
 Targets (tick every platform branch this change is for; one pull request per branch):
 - [ ] windows-main
 - [ ] linux-main
