@@ -1,4 +1,4 @@
-# WyrdHands: notes for whoever (or whatever Claude session) works on this next
+# Wyrd Hands: notes for whoever (or whatever Claude session) works on this next
 
 UE 5.8 C++ game (module `WyrdHands`), a Halloween block puzzle where tiles are skeleton hands pointing at a neighbour and you
 build **routes**. The UI is built in C++ (UMG, no Widget Blueprints). Read `README.md` for the full feature list and
@@ -45,12 +45,48 @@ every bucket is used up"). Code: `CampaignData.*` (parsing), `PuzzleArcade.cpp` 
 ## The demo build (Demo 1 / Demo 2)
 Same code, trimmed, switched on by `PuzzleDemo.h`: a `DemoBuild.txt` next to the packaged game, `-demobuild`, or `PUZZLE_DEMO=1` at build time
 (the demo APK). Menu: DEMO 1 (4x4, no bonus tiles, ends at 4000), DEMO 2 (7x7, bonus tiles, ends at 6000), TUTORIAL, PLAY OPTIONS, EXIT; Desk
-theme only; each mode keeps its own best. `-captest` (dev) brute-forces the cap with `Content/Campaigns/captest.json`. Greek text is picked from
+theme (Halloween instead from 15 Oct to 15 Nov by the system date, purely visual); each mode keeps its own best. `-captest` (dev) brute-forces the cap with `Content/Campaigns/captest.json`. Greek text is picked from
 the system language (`PuzzleLocale.h`, `Content/Localization/el.json`, `tutorial_el.json`). Windows: `build_packages.ps1 -Demo` (Shipping,
 branded launcher that keeps saves in the game folder). Android: `-DemoApk` (Shipping; `PuzzleDemo_UPL.xml` drops the network/billing
 permissions). `-DemoDev` builds the same demo as a Development APK. The script clears an Android configuration when it flips between demo and
 full game: UnrealBuildTool does not see `PUZZLE_DEMO` change and would reuse the other kind's library. The demo tune `MUS_Demo` is not in the
 repository (licence): run `Tools/import_demo_music.py <mp3>` in the editor; without it the demo plays the organ piece only.
+
+## The release build (full game)
+`Tools/build_packages.ps1 -Release` makes `WyrdHands_Windows.zip` (Shipping, no `DemoBuild.txt`, branded launcher that keeps saves in
+the game folder, no campaign editor) and `-ReleaseApk` makes `WyrdHands_Android.apk` (Shipping, full game). `-Distribution` adds the
+engine's `-distribution` flag (a non-debuggable APK; needs the release keystore in Project Settings > Android, which is not in the repository).
+The module was called `WyrdHands` before the rename: a package redirect in `DefaultEngine.ini` keeps old saves loading.
+
+## The Trick-or-Treat packet (off)
+Upstream added a packet that knocks every 300 points (Relics on): TREAT opens a shop (a free test store with made-up prices), TRICK spins a
+wheel of eight fortunes. It is switched off in every build (`UTrickOrTreat::IsEnabled()`: only `-packets` or `-treatpacket` on a PC command
+line turn it on; a Shipping build never has it) because its cards, wording, prices and Greek text were never worked out with the designer.
+Do not enable it for a release before that design pass; its text is not in `Content/Localization/el.json`. Its how-to page ("Trick or
+Treat") only appears when it is on. Wording (designer's decision, 2026-10-26): every theme uses the Desk/neutral terms: the combo meter reads
+"COMBO xN!", losing it "combo xN lost", a closed chain "Circuit!" (the Greek how-to text is written for these). The Halloween terms
+(TREAT! xN, treat xN lost, Trick!) from commit 90034cb are not used; a per-theme wording table is a possible later spec. The packet's own
+"Trick!" / TREAT words clash with nothing while the packet is off.
+
+## The Halloween event run (Trick or Treat)
+Spec in `Specs/TrickOrTreatEvent.md`. A TRICK OR TREAT button above PLAY in the menu, only while `UHalloweenEvent::IsActiveToday()` (1 Oct
+to 30 Nov 2026 by the local date; change the dates there). The run: 6x6, Halloween theme (the map reloads first when the theme differs), relics,
+luck and bonus tiles on, an empty floor (`AHalloweenProps::SetEmptyFloor`: no cauldrons, bats, steam; in the lightweight scene the
+no-props picture is used). Every 300 points a riddle (`PuzzleRiddles.cpp`, the 55 Halloween-event ones) appears: right = Treat! (a cauldron on
+one of the 8 floor spots, `AEventSpots`), wrong = Trick! (a pumpkin; when all 8 are taken a Trick! swaps a random cauldron for a pumpkin).
+5 Tricks = game over; the day's first 5 Treats = success; both fade to black and wait for a click or touch (`EventEnd`,
+`HandlePressed`). A success is saved by day (`EventSuccessDays`); each day fills a fifth of the candles (`AEventCandles`); five unlock the Halloween
+theme. Theme option in Play options: AUTO (the event's theme during an event, Desk otherwise), DESK, HALLOWEEN (unlocked). Dev: `-eventrun`
+(with `-demo` the bot plays it). The wall candles are taken away for the run (`AGothicEnvironment::SetWallCandlesHidden`; in the lightweight scene the picture
+`T_LiteBackdropEvent` is used, made with `-demo -grid=8x8 -backdropcapture -classic -nowallcandles` and imported by `Tools/build_lite_assets.py`). Dev: `PuzzleUiCard riddle|eventfill A B|eventcandles A|eventend A|eventstart`.
+
+## First launch window
+A packaged Windows game opens windowed on a first run. The engine creates its window (fullscreen by default) before the game's code runs, so the code
+alone (`APuzzleGameMode::StartPlay`) left a full-screen black window for the seconds of the first load, and a `Config/DefaultGameUserSettings.ini` did
+not change that. The fix is in the launcher (`Tools/DemoLauncher/launcher.c`): with no `Saved/Config/Windows/GameUserSettings.ini` yet it starts the
+game with `-windowed -ResX=1536 -ResY=864`. Check a first run by sampling the window every second from the start, not once. Anyone starting the inner
+`*-Win64-Shipping.exe` directly skips the launcher: no `-NotInstalled` (saves go to AppData) and no windowed first run.
+Android and iOS start in portrait on a fresh install (`PUZZLE_PORTRAIT_DEFAULT` in `PuzzleSaveGame.h`); the Play options button still toggles it.
 
 ## Workflows (project skills in `.claude/skills/`, usable in any Claude Code session here)
 - `build-test-packages`: compile and build the Windows zip and the Android APK (`Tools/build_packages.ps1`, `Tools/package_windows.py`).

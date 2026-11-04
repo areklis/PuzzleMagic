@@ -17,6 +17,9 @@ class UPuzzleHUDWidget;
 class UPuzzleBotPlayer;
 class UPuzzleSaveGame;
 class UTrickOrTreat;
+class UHalloweenEvent;
+class AEventSpots;
+class AEventCandles;
 class USoundBase;
 struct FPuzzleClearEvent;
 
@@ -71,13 +74,9 @@ public:
 	void ChooseTrick();
 	// Called by the wheel when it stops on Segment.
 	void FinishTrick(int32 Segment);
-	// Riddle: the packet's third door. AnswerRiddle takes the answer shown at Position; FinishRiddle closes the card.
-	void ChooseRiddle();
-	void AnswerRiddle(int32 Position);
-	void FinishRiddle();
 
 	UPROPERTY(BlueprintReadOnly, Category = "Puzzle")
-	bool bPacketOpen = false;
+	bool bPacketOpen = false; // a packet or an event riddle card is open: play is paused (the board takes no input)
 
 	// --- Flow: menu -> playing -> finished card ---
 	UFUNCTION(BlueprintCallable, Category = "Puzzle")
@@ -92,6 +91,37 @@ public:
 	bool bLessonsRunning = false;
 	// Demo 1 (Mode 1: 4x4, no bonus tiles) or Demo 2 (Mode 2: 7x7, bonus tiles): sets the board and the options and starts a round.
 	void StartDemoGame(int32 Mode);
+
+	// --- The Halloween seasonal event run (Specs/TrickOrTreatEvent.md): 6x6, the event's theme, relics/luck/bonus tiles on; every 300
+	// points a riddle, a right answer is a Treat!, a wrong one a Trick! ---
+	UPROPERTY()
+	TObjectPtr<UHalloweenEvent> HalloweenEvent;
+	// True from StartEventRun until the player is back at the menu.
+	bool bEventRun = false;
+	void StartEventRun();
+	// The riddle card is open (play paused): the player picks an answer, then CONTINUE.
+	void AnswerRiddle(int32 Position);
+	void FinishRiddle();
+	// Dev (PuzzleUiCard riddle): opens a riddle at once, wherever the score is.
+	void OpenRiddleNow();
+
+	// The 8 spots on the floor (cauldrons for treats, pumpkins for tricks) and the candles above the play area.
+	UPROPERTY()
+	TObjectPtr<AEventSpots> EventSpots;
+	UPROPERTY()
+	TObjectPtr<AEventCandles> EventCandles;
+	// The Trick or Treat button of the menu (only during the event): starts the run, reloading the map first when the theme differs.
+	void StartEventFromMenu();
+	// The run ends: 5 tricks (game over) or the day's first 5 treats (success). The screen fades to black and waits for a click or touch.
+	void EventEnd(bool bSuccess);
+	void EventEndTapped();
+	bool IsEventEndWaiting() const { return bEventEndWaiting; }
+	// The Theme option of the options card: Auto, Desk, Halloween (once unlocked). Reloads the map when the theme changes.
+	void CycleThemeMode();
+	EPuzzleTheme DesiredTheme() const;
+	// Dev (PuzzleUiCard eventwin / eventdays): Count right answers in a row through the real riddle path, and fake earlier success days.
+	void DevAnswerTreats(int32 Count);
+	void DevSetEventDays(int32 Count);
 	// Copies BestScore into the saved best of the demo mode being played (each mode keeps its own).
 	void SyncDemoBest();
 
@@ -102,6 +132,8 @@ public:
 	void OpenPauseMenu();
 	void ClosePauseMenu();
 	void TogglePauseMenu();
+	// The PLAY button's choice: starts a game on a square board of Size x Size (4 to 8).
+	void PlayBoard(int32 Size);
 	// Leaves demo mode and lets the player play the round that is on the board.
 	void TakeOver();
 	// Starts a fresh round with the bot playing.
@@ -274,8 +306,13 @@ protected:
 	// The bot opens the packet on its own: treat, trick or riddle (in turn, or -treatchoice=treat|trick|riddle).
 	void BotOpenPacket();
 	int32 BotPackets = 0;
-	// The bot's riddles are never saved (like its scores), so they have their own seen list.
+	// The seen-list of the riddles the bot has been asked (a bot run must not touch the save).
 	TArray<int32> BotSeenRiddles;
+	bool bEventEndWaiting = false;
+	float EventEndStart = 0.f;
+	void HandleRiddleDue();
+	void OpenRiddle();
+	void LeaveEventRun();
 
 	void LoadCampaign();
 	void PrepareArcadeChallenge(bool bShowIntro);

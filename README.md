@@ -67,6 +67,7 @@ Open `WyrdHands.uproject` and let Unreal build the missing modules, or build fro
 | `-botinterval=S` | Seconds between the demo bot's moves (default 1.6) |
 | `-bonustiles` | Switches the pumpkin and potion bonus tiles on for this run, without changing the saved options |
 | `-recordaudio=N` | Records the game's audio mix to `Saved/Recording/demo_audio.wav` for N seconds, then quits |
+| `-packets` | Turns on the Trick-or-Treat packet (off by default; it is not part of the demo or the release). `-treatpacket` also forces one into every round, `-treatchoice=treat\|trick`, `-treatoffer=N` and `-tricksegment=N` steer the bot and the wheel for recordings |
 
 ## The demo build
 
@@ -97,6 +98,7 @@ GitHub shows `Architecture.html` as source code. Open it in a browser from a clo
 | meshoptimizer | 1.3 | MIT |
 | FastNoise2 | 1.1.1 | MIT |
 | Cinzel Decorative and Lilita One fonts | | SIL Open Font License 1.1 |
+| Carved pumpkin model (Kenney, Graveyard Kit, `RawMeshes/Kenney`) | 5.0 | CC0 |
 
 Their license texts are included with them. The original code and assets in this repository are released under CC0 1.0 (see LICENSE); the third-party components above keep their own licenses.
 

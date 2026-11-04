@@ -237,3 +237,34 @@ const TArray<FPuzzleRiddle>& PuzzleRiddles()
 	};
 	return List;
 }
+
+bool IsHalloweenEventRiddle(const FPuzzleRiddle& Riddle)
+{
+	static const TCHAR* const Excluded[] = { TEXT("DAY OF THE DEAD"), TEXT("MARDI GRAS"), TEXT("NEW ORLEANS") };
+	for (const TCHAR* Topic : Excluded)
+	{
+		if (FCString::Strcmp(Riddle.Topic, Topic) == 0)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+const TArray<int32>& HalloweenEventRiddleIndices()
+{
+	static const TArray<int32> Indices = []()
+	{
+		TArray<int32> Result;
+		const TArray<FPuzzleRiddle>& All = PuzzleRiddles();
+		for (int32 Index = 0; Index < All.Num(); ++Index)
+		{
+			if (IsHalloweenEventRiddle(All[Index]))
+			{
+				Result.Add(Index);
+			}
+		}
+		return Result;
+	}();
+	return Indices;
+}

@@ -23,6 +23,10 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 
+	// The Halloween event run starts with an empty floor: the cauldrons, bats and steam of this scenery are taken away (in the
+	// lightweight scene the picture without props is used and the sprites are hidden) and come back when the event ends.
+	void SetEmptyFloor(bool bEmpty);
+
 	// For rendering the backdrop picture (-backdropcapture): hides the animated sprites and puffs.
 	void SetCaptureMode();
 
@@ -44,6 +48,8 @@ public:
 	float CauldronScale = 0.85f;
 
 private:
+	bool bEmptyFloor = false;
+
 	struct FPuff
 	{
 		TObjectPtr<UStaticMeshComponent> Mesh = nullptr;

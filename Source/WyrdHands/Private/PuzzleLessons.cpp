@@ -315,15 +315,7 @@ void APuzzleGameMode::BuildLessons()
 		OpenPacket();
 		Caption(10, TEXT("Riddle"), TEXT("RIDDLE: answer a question on dark folklore, Halloween or Mardi Gras. Right: +20 luck. Wrong: you only hear the tale."));
 		return 3.f; });
-	Step([=, this]() { ChooseRiddle(); return 6.f; });
 	Step([=, this]() {
-		if (TrickOrTreat)
-		{
-			AnswerRiddle(TrickOrTreat->RightPosition());
-		}
-		return 7.f; });
-	Step([=, this]() {
-		FinishRiddle();
 		if (TrickOrTreat)
 		{
 			TrickOrTreat->ForceArrival();

@@ -4,6 +4,9 @@
 // clock, and ends with an outro popup when its goals are met, or a fail popup when time runs out or no piece fits.
 #include "PuzzleGameMode.h"
 #include "PuzzleDemo.h"
+#include "EventSpots.h"
+#include "EventCandles.h"
+#include "HalloweenEvent.h"
 #include "PuzzleLocale.h"
 #include "CampaignData.h"
 #include "GridManager.h"
@@ -339,10 +342,80 @@ void APuzzleGameMode::PuzzleUiCard(const FString& What, int32 A, int32 B, int32 
 		StartEndless();
 	}
 	else if (What == TEXT("courses"))   { UI->ShowCard(EPuzzleCard::Courses); }
+	else if (What == TEXT("playsizes")) { UI->ShowCard(EPuzzleCard::PlaySizes); }
 	else if (What == TEXT("options"))   { UI->ShowCard(EPuzzleCard::Options); }
 	else if (What == TEXT("pause"))     { UI->ShowCard(EPuzzleCard::Pause); }
 	else if (What == TEXT("theme"))     { SetTheme(PuzzleStyle::NextTheme(GetTheme())); } // what the options button does: next theme, saved, map reloaded
 	else if (What == TEXT("demo"))      { StartDemoGame(A); } // what the menu's DEMO 1 / DEMO 2 buttons do: PuzzleUiCard demo 1|2
+	else if (What == TEXT("riddle"))    // dev: 8 s later (the run has started) the Halloween event's riddle card opens; A = the answer to pick (0-3), anything else = none
+	{
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, A, B]()
+		{
+			if (B == 1 && HalloweenEvent)
+			{
+				HalloweenEvent->ForceLongestRiddle(); // layout tests: the riddle with the most text
+			}
+			OpenRiddleNow();
+			if (A >= 0 && A <= 3)
+			{
+				AnswerRiddle(A);
+			}
+		}), 8.f, false);
+	}
+	else if (What == TEXT("eventend") || What == TEXT("eventfill") || What == TEXT("eventcandles"))
+	{
+		// dev, 8 s after the command (the run has started by then): eventend A (1 success, 0 game over); eventfill A B (A cauldrons then
+		// B pumpkins on the floor); eventcandles A (A fifths of candles)
+		const FString Command = What;
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, Command, A, B]()
+		{
+			if (!bEventRun) { StartEventRun(); }
+			if (Command == TEXT("eventend")) { EventEnd(A != 0); }
+			else if (Command == TEXT("eventcandles")) { if (EventCandles) { EventCandles->SetFifths(A, true); } }
+			else
+			{
+				for (int32 I = 0; EventSpots && I < A; ++I) { EventSpots->AddCauldron(); }
+				for (int32 I = 0; EventSpots && I < B; ++I) { EventSpots->AddPumpkin(); }
+			}
+		}), 8.f, false);
+	}
+	else if (What == TEXT("eventbot"))
+	{
+		// dev, 8 s later: the bot plays the event run with the candles full (for frame rate tests on a busy scene)
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (SaveGame)
+			{
+				SaveGame->EventSuccessDays = { 1, 2, 3, 4, 5 }; // in memory only: no save is written by a bot run
+			}
+			StartEventRun();
+			SetAutoPlay(true);
+		}), 8.f, false);
+	}
+	else if (What == TEXT("themecycle")) { CycleThemeMode(); }   // dev: what the options card's THEME button does
+	else if (What == TEXT("eventdays")) { DevSetEventDays(A); }    // dev: A earlier days of success in the save (and the unlock when A is 5)
+	else if (What == TEXT("eventwin"))
+	{
+		// dev, 8 s later: A right answers in a row through the real riddle path
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, A]() { DevAnswerTreats(A); }), 8.f, false);
+	}
+	else if (What == TEXT("clicktest"))
+	{
+		// dev, 8 s later: the click-to-pick-up control driven by itself: picks up tray piece A, shows its preview over board cell (B/10, B%10) and drops it
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, A, B]()
+		{
+#if !UE_BUILD_SHIPPING
+			if (InputHandler) { InputHandler->DevMouseTest(A, B / 10, B % 10); }
+#endif
+		}), 8.f, false);
+	}
+	else if (What == TEXT("combo") && PuzzleManager) { PuzzleManager->ComboStreak = A; PuzzleManager->ComboWindow = FMath::Clamp(B, 0, UPuzzleManager::ComboWindowMoves); } // dev: set the combo meter
+	else if (What == TEXT("eventstart")) { StartEventFromMenu(); } // what the menu's TRICK OR TREAT button does
 	else if (What == TEXT("demowin"))   { if (PuzzleDemo::IsDemo() && PuzzleManager) { PuzzleManager->Score = PuzzleDemo::ScoreCap(); CheckDemoCap(); } } // test: reach the demo cap
 	else if (What == TEXT("gameover"))  { UI->ShowCard(EPuzzleCard::GameOver); }
 	else if (What == TEXT("howto"))     { UI->ShowTutorial(A); }

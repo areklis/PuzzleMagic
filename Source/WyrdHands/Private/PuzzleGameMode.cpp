@@ -18,6 +18,9 @@
 #include "PuzzleLocale.h"
 #include "Misc/PackageName.h"
 #include "TrickOrTreat.h"
+#include "HalloweenEvent.h"
+#include "EventSpots.h"
+#include "EventCandles.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/GameViewportClient.h"
@@ -117,6 +120,8 @@ namespace
 		int32 Channels = 0;
 		int32 Rate = 48000;
 	};
+	// Set when the Trick or Treat button needs the Halloween theme: the map is loaded again, then the run starts by itself.
+	bool GPendingEventRun = false;
 }
 
 void APuzzleGameMode::StartAudioRecording(float Seconds)
@@ -242,13 +247,17 @@ void APuzzleGameMode::InitGame(const FString& MapName, const FString& Options, F
 	Super::InitGame(MapName, Options, ErrorMessage);
 	PuzzleDemo::Detect();
 	PuzzleLocale::Detect();
+	// The engine mutes a window that has lost focus (UnfocusedVolumeMultiplier = 0 by default). The game keeps its sound: someone
+	// streaming it has another window in front.
+	FApp::SetUnfocusedVolumeMultiplier(1.f);
 	// Before the camera pawn and the scenery are made: they choose their effects by this.
 	if (UPuzzleSaveGame* Early = UPuzzleSaveGame::LoadOrCreate())
 	{
-		PuzzleLite::SetLowGraphics(Early->bLowGraphics && !PuzzleLite::IsMobile());
+		// (-backdropcapture renders the picture of the real 3D scene, so it never runs in the lightweight mode)
+		PuzzleLite::SetLowGraphics(Early->bLowGraphics && !PuzzleLite::IsMobile() && !FParse::Param(FCommandLine::Get(), TEXT("backdropcapture")));
 		// -theme=<id> forces a theme (also used to render a cathedral theme's backdrop picture with -backdropcapture); -classic is
 		// kept as a short form.
-		EPuzzleTheme Theme = static_cast<EPuzzleTheme>(FMath::Min<int32>(Early->Theme, static_cast<int32>(EPuzzleTheme::Count) - 1));
+		EPuzzleTheme Theme = UHalloweenEvent::ThemeFor(Early); // the Theme option: Auto (the event's theme during an event), Desk, Halloween
 		FString ThemeId;
 		if (FParse::Value(FCommandLine::Get(), TEXT("theme="), ThemeId))
 		{
@@ -258,10 +267,20 @@ void APuzzleGameMode::InitGame(const FString& MapName, const FString& Options, F
 		{
 			Theme = EPuzzleTheme::Classic;
 		}
+		if (GPendingEventRun)
+		{
+			Theme = EPuzzleTheme::Halloween; // the event always plays in its own theme
+		}
 		if (PuzzleDemo::IsDemo())
 		{
-			Theme = EPuzzleTheme::Desk; // the demo has the Desk theme only
+			Theme = PuzzleDemo::IsHalloweenSeason() ? EPuzzleTheme::Halloween : EPuzzleTheme::Desk; // the demo's look follows the season (15 Oct - 15 Nov)
 		}
+#if !UE_BUILD_SHIPPING
+		if (FParse::Param(FCommandLine::Get(), TEXT("eventrun")) && ThemeId.IsEmpty())
+		{
+			Theme = EPuzzleTheme::Halloween; // the event always plays in its own theme
+		}
+#endif
 		PuzzleStyle::SetTheme(Theme);
 	}
 }
@@ -396,9 +415,9 @@ void APuzzleGameMode::StartPlay()
 		{
 			SetFullscreen(SaveGame->DisplayMode == 1);
 		}
-		else if (SaveGame->DisplayMode < 0 && !PuzzleLite::IsMobile() && PuzzleDemo::IsDemo())
+		else if (SaveGame->DisplayMode < 0 && !PuzzleLite::IsMobile())
 		{
-			SetFullscreen(false); // the demo's first run is in a window (the Play options button changes it, and that is saved)
+			SetFullscreen(false); // the first run is in a window (the Play options button changes it, and that is saved)
 		}
 	}
 	PuzzleManager = NewObject<UPuzzleManager>(this);
@@ -487,8 +506,10 @@ void APuzzleGameMode::StartPlay()
 
 	TrickOrTreat = NewObject<UTrickOrTreat>(this);
 	TrickOrTreat->Init(PuzzleManager, GridManager);
+	HalloweenEvent = NewObject<UHalloweenEvent>(this);
+	HalloweenEvent->Init(PuzzleManager);
 	// -treatpacket: a packet arrives a moment into every round (combos, relics and luck switch on for it), for the trailer.
-	if (FParse::Param(FCommandLine::Get(), TEXT("treatpacket")))
+	if (UTrickOrTreat::IsEnabled() && FParse::Param(FCommandLine::Get(), TEXT("treatpacket")))
 	{
 		PuzzleManager->SetExtrasEnabled(true);
 	}
@@ -507,7 +528,8 @@ void APuzzleGameMode::StartPlay()
 	ReframeCamera();
 	// -backdropcapture: renders the picture the lightweight mode uses as its background. Run on a PC with
 	// -demo -grid=8x8 -resx=1280 -resy=720; after ten seconds the board, tiles, interface and sprites are hidden,
-	// a 1920x1080 shot is taken (Saved/Screenshots) and the game quits.
+	// a 1920x1080 shot is taken (Saved/Screenshots) and the game quits. With -nowallcandles the wall candles' wax and flames are
+	// left out of the picture (the event's backdrop: the board has its own candles there; their light stays).
 	if (FParse::Param(FCommandLine::Get(), TEXT("backdropcapture")))
 	{
 		FTimerHandle HideHandle;
@@ -522,6 +544,13 @@ void APuzzleGameMode::StartPlay()
 				else if (AHalloweenProps* Props = Cast<AHalloweenProps>(*It))
 				{
 					Props->SetCaptureMode();
+				}
+				else if (AGothicEnvironment* Env = Cast<AGothicEnvironment>(*It))
+				{
+					if (FParse::Param(FCommandLine::Get(), TEXT("nowallcandles")))
+					{
+						Env->SetWallCandlesHidden(true);
+					}
 				}
 			}
 			if (UPuzzleHUDWidget* UI = GetUI())
@@ -595,14 +624,32 @@ void APuzzleGameMode::StartPlay()
 	{
 		PhoneBench::Start();
 	}
+	// -eventrun (development builds): starts the Halloween event run at once, with -demo the bot plays it.
+#if !UE_BUILD_SHIPPING
+	const bool bEventFlag = FParse::Param(CommandLine, TEXT("eventrun"));
+#else
+	const bool bEventFlag = false;
+#endif
 	if (FParse::Param(CommandLine, TEXT("lessons")))
 	{
 		StartLessons();
 	}
 	else if (FParse::Param(CommandLine, TEXT("demo")) || PuzzleDemo::IsCapTest())
 	{
-		StartEndless();
+		if (bEventFlag)
+		{
+			StartEventRun();
+		}
+		else
+		{
+			StartEndless();
+		}
 		SetAutoPlay(true);
+	}
+	else if (bEventFlag || GPendingEventRun)
+	{
+		GPendingEventRun = false;
+		StartEventRun();
 	}
 	else
 	{
@@ -632,6 +679,14 @@ void APuzzleGameMode::ReframeCamera()
 		{
 			CameraPawn->SetFramingBounds(GridManager->GetContentBounds(), GridManager->GetPickPlaneZ());
 		}
+	}
+	if (EventSpots)
+	{
+		EventSpots->Refit();
+	}
+	if (EventCandles)
+	{
+		EventCandles->Refit();
 	}
 }
 
@@ -836,10 +891,19 @@ void APuzzleGameMode::StartRound()
 	}
 	bPacketOpen = false;
 	BotPackets = 0;
+	bEventEndWaiting = false;
+	if (bEventRun && HalloweenEvent)
+	{
+		HalloweenEvent->StartRun(); // every run of the event (also PLAY AGAIN after a game over) starts its counts and riddles afresh
+		if (EventSpots)
+		{
+			EventSpots->Clear();
+		}
+	}
 	if (TrickOrTreat)
 	{
 		TrickOrTreat->StartRound();
-		if (FParse::Param(FCommandLine::Get(), TEXT("treatpacket")))
+		if (UTrickOrTreat::IsEnabled() && FParse::Param(FCommandLine::Get(), TEXT("treatpacket")))
 		{
 			Later(2.5f, [this]()
 			{
@@ -879,6 +943,7 @@ void APuzzleGameMode::StartRound()
 void APuzzleGameMode::ShowMenu()
 {
 	LeaveArcade();
+	LeaveEventRun();
 	for (FTimerHandle& Handle : RoundTimers)
 	{
 		GetWorldTimerManager().ClearTimer(Handle);
@@ -980,6 +1045,16 @@ void APuzzleGameMode::SetCourse(int32 Width, int32 Height)
 	StartRound();
 }
 
+void APuzzleGameMode::PlayBoard(int32 Size)
+{
+	// PLAY: the player picked a square board (4x4 to 8x8) and the game starts on it.
+	if (!PuzzleDemo::IsDemo())
+	{
+		SetCourse(Size, Size);
+	}
+	StartEndless();
+}
+
 void APuzzleGameMode::SetOptions(bool bRelics, bool bBonusTiles)
 {
 	if (PuzzleManager)
@@ -1062,6 +1137,338 @@ void APuzzleGameMode::StartDemoGame(int32 Mode)
 	StartEndless();
 }
 
+// --- The Halloween seasonal event run (Specs/TrickOrTreatEvent.md) ---------------------------------------------------------
+
+void APuzzleGameMode::StartEventRun()
+{
+	if (!GridManager || !PuzzleManager || !HalloweenEvent)
+	{
+		return;
+	}
+	bEventRun = true;
+	UWorld* World = GetWorld();
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	if (!EventSpots)
+	{
+		EventSpots = World->SpawnActor<AEventSpots>(AEventSpots::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	}
+	if (!EventCandles)
+	{
+		EventCandles = World->SpawnActor<AEventCandles>(AEventCandles::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	}
+	// The floor starts empty: the scenery's own cauldrons, bats and steam are taken away for the run, and the wall candles too.
+	for (TActorIterator<AHalloweenProps> It(World); It; ++It)
+	{
+		It->SetEmptyFloor(true);
+	}
+	for (TActorIterator<AGothicEnvironment> It(World); It; ++It)
+	{
+		It->SetWallCandlesHidden(true);
+	}
+	// The event is played on 6x6 with relics, luck and bonus tiles on, whatever the player's own options say.
+	PuzzleManager->SetExtrasEnabled(true);
+	PuzzleManager->SetBonusTilesEnabled(true);
+	GridManager->SetGridSize(UHalloweenEvent::BoardSize, UHalloweenEvent::BoardSize);
+	ReframeCamera();
+	StartEndless();
+	HalloweenEvent->StartRun();
+	BotSeenRiddles.Reset();
+	if (EventSpots)
+	{
+		EventSpots->Clear();
+	}
+	if (EventCandles)
+	{
+		EventCandles->SetFifths(SaveGame ? FMath::Min(SaveGame->EventSuccessDays.Num(), AEventCandles::Fifths) : 0, false);
+	}
+}
+
+void APuzzleGameMode::LeaveEventRun()
+{
+	if (!bEventRun)
+	{
+		return;
+	}
+	bEventRun = false;
+	bEventEndWaiting = false;
+	bPacketOpen = false;
+	// Back to the options and board size the player picked in the menus.
+	if (SaveGame && PuzzleManager && GridManager)
+	{
+		PuzzleManager->SetExtrasEnabled(SaveGame->bOptionRelics);
+		PuzzleManager->SetBonusTilesEnabled(SaveGame->bOptionBonusTiles);
+		GridManager->SetGridSize(SaveGame->CourseWidth, SaveGame->CourseHeight);
+		ReframeCamera();
+	}
+	// The scenery's own props come back, the event's spots and candles go.
+	for (TActorIterator<AHalloweenProps> It(GetWorld()); It; ++It)
+	{
+		It->SetEmptyFloor(false);
+	}
+	for (TActorIterator<AGothicEnvironment> It(GetWorld()); It; ++It)
+	{
+		It->SetWallCandlesHidden(false);
+	}
+	if (EventSpots)
+	{
+		EventSpots->Clear();
+	}
+	if (EventCandles)
+	{
+		EventCandles->SetFifths(0, false);
+	}
+	// The theme goes back to what the Theme option asks for (the map is loaded again when it differs).
+	const EPuzzleTheme Wanted = DesiredTheme();
+	if (Wanted != PuzzleStyle::GetTheme())
+	{
+		PuzzleStyle::SetTheme(Wanted);
+		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+	}
+}
+
+void APuzzleGameMode::HandleRiddleDue()
+{
+	// The clear that reached the score plays out first, then the riddle appears at once (there is no button to open it later).
+	Later(AGridManager::ArriveDuration + 1.2f, [this]() { OpenRiddle(); });
+}
+
+void APuzzleGameMode::OpenRiddle()
+{
+	if (!bEventRun || !HalloweenEvent || Flow != EPuzzleFlow::Playing || bGameOver || bPacketOpen)
+	{
+		return;
+	}
+	if (bPauseMenuOpen)
+	{
+		Later(1.f, [this]() { OpenRiddle(); }); // the pause menu is open: the riddle waits for it to close
+		return;
+	}
+	bPacketOpen = true;
+	if (InputHandler)
+	{
+		InputHandler->CancelInteraction();
+	}
+	const bool bSaved = SaveGame && !bAutoPlayEnabled;
+	HalloweenEvent->StartRiddle(bSaved ? SaveGame->SeenRiddles : BotSeenRiddles);
+	if (bSaved)
+	{
+		SaveGame->Save();
+	}
+	PlaySfx(RelicSound, 0.8f, 0.9f);
+	if (UPuzzleHUDWidget* UI = GetUI())
+	{
+		UI->ShowCard(EPuzzleCard::Riddle);
+	}
+	if (bAutoPlayEnabled)
+	{
+		// The bot answers at random, reads the lore, then goes on.
+		Later(2.4f, [this]()
+		{
+			AnswerRiddle(FMath::RandRange(0, 3));
+			Later(2.2f, [this]() { FinishRiddle(); });
+		});
+	}
+}
+
+void APuzzleGameMode::OpenRiddleNow()
+{
+	if (!bEventRun)
+	{
+		StartEventRun();
+	}
+	OpenRiddle();
+}
+
+void APuzzleGameMode::AnswerRiddle(int32 Position)
+{
+	if (!bPacketOpen || !HalloweenEvent || HalloweenEvent->GetRiddle() < 0 || HalloweenEvent->GetChosenPosition() >= 0)
+	{
+		return;
+	}
+	const bool bRight = HalloweenEvent->AnswerRiddle(Position);
+	PlaySfx(bRight ? HolySound : ComboLostSound, 0.8f, bRight ? 1.02f : 0.9f);
+	Haptic(bRight ? 0.4f : 0.6f, 0.25f);
+	if (UPuzzleHUDWidget* UI = GetUI())
+	{
+		UI->ShowRiddleResult(bRight);
+	}
+}
+
+void APuzzleGameMode::FinishRiddle()
+{
+	if (!bPacketOpen || !HalloweenEvent)
+	{
+		return;
+	}
+	const bool bRight = HalloweenEvent->WasLastRight();
+	HalloweenEvent->FinishRiddle();
+	bPacketOpen = false;
+	if (UPuzzleHUDWidget* UI = GetUI())
+	{
+		UI->ShowCard(EPuzzleCard::None);
+	}
+	// A Treat! puts a cauldron on the floor, a Trick! a pumpkin.
+	if (EventSpots)
+	{
+		if (bRight)
+		{
+			EventSpots->AddCauldron();
+		}
+		else
+		{
+			EventSpots->AddPumpkin();
+		}
+	}
+	if (HalloweenEvent->IsLost())
+	{
+		Later(1.6f, [this]() { EventEnd(false); });
+	}
+	else if (bRight && HalloweenEvent->GetTreats() == UHalloweenEvent::TreatsToWin && SaveGame && !bAutoPlayEnabled)
+	{
+		// Five treats: a success, but only the first one of the day (by the system's date). Later runs of the day play on.
+		const int32 Today = UHalloweenEvent::TodayNumber();
+		if (!SaveGame->EventSuccessDays.Contains(Today))
+		{
+			SaveGame->EventSuccessDays.Add(Today);
+			if (SaveGame->EventSuccessDays.Num() >= AEventCandles::Fifths)
+			{
+				SaveGame->bHalloweenUnlocked = true;
+			}
+			SaveGame->Save();
+			Later(1.2f, [this]()
+			{
+				if (EventCandles)
+				{
+					EventCandles->SetFifths(FMath::Min(SaveGame->EventSuccessDays.Num(), AEventCandles::Fifths), true);
+				}
+			});
+			Later(3.2f, [this]() { EventEnd(true); });
+		}
+	}
+}
+
+void APuzzleGameMode::EventEnd(bool bSuccess)
+{
+	if (!bEventRun || bEventEndWaiting)
+	{
+		return;
+	}
+	bEventEndWaiting = true;
+	bPacketOpen = true; // the run is over: the board takes no more input
+	EventEndStart = GetWorld()->GetTimeSeconds();
+	if (InputHandler)
+	{
+		InputHandler->CancelInteraction();
+	}
+	if (UPuzzleHUDWidget* UI = GetUI())
+	{
+		UI->ShowEventEnd(bSuccess);
+	}
+	if (bAutoPlayEnabled)
+	{
+		// The bot starts the next run by itself.
+		Later(4.f, [this]()
+		{
+			if (bEventEndWaiting)
+			{
+				bEventEndWaiting = false;
+				bPacketOpen = false;
+				StartEventRun();
+			}
+		});
+	}
+}
+
+void APuzzleGameMode::DevAnswerTreats(int32 Count)
+{
+	if (!bEventRun)
+	{
+		StartEventRun();
+	}
+	// Each answer goes through the same functions a player's taps do: the riddle opens, the right answer is picked, CONTINUE.
+	for (int32 I = 0; I < Count; ++I)
+	{
+		Later(0.6f + 1.4f * I, [this]()
+		{
+			OpenRiddle();
+			if (HalloweenEvent && HalloweenEvent->GetRiddle() >= 0)
+			{
+				AnswerRiddle(HalloweenEvent->RightPosition());
+			}
+		});
+		Later(1.2f + 1.4f * I, [this]() { FinishRiddle(); });
+	}
+}
+
+void APuzzleGameMode::DevSetEventDays(int32 Count)
+{
+	if (SaveGame)
+	{
+		SaveGame->EventSuccessDays.Reset();
+		for (int32 I = 1; I <= Count; ++I)
+		{
+			SaveGame->EventSuccessDays.Add(I); // days long ago, never today
+		}
+		SaveGame->bHalloweenUnlocked = Count >= AEventCandles::Fifths;
+		SaveGame->Save();
+	}
+}
+
+void APuzzleGameMode::EventEndTapped()
+{
+	// A click or touch is taken once the screen has faded to black and the words are up.
+	if (!bEventEndWaiting || GetWorld()->GetTimeSeconds() - EventEndStart < 2.f)
+	{
+		return;
+	}
+	bEventEndWaiting = false;
+	bPacketOpen = false;
+	ShowMenu();
+}
+
+void APuzzleGameMode::StartEventFromMenu()
+{
+	if (PuzzleDemo::IsDemo() || !UHalloweenEvent::IsActiveToday())
+	{
+		return;
+	}
+	if (PuzzleStyle::GetTheme() != EPuzzleTheme::Halloween)
+	{
+		GPendingEventRun = true;
+		PuzzleStyle::SetTheme(EPuzzleTheme::Halloween);
+		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+		return;
+	}
+	StartEventRun();
+}
+
+EPuzzleTheme APuzzleGameMode::DesiredTheme() const
+{
+	return UHalloweenEvent::ThemeFor(SaveGame);
+}
+
+void APuzzleGameMode::CycleThemeMode()
+{
+	if (PuzzleDemo::IsDemo() || !SaveGame)
+	{
+		return;
+	}
+	uint8 Mode = static_cast<uint8>((SaveGame->ThemeMode + 1) % 3);
+	if (Mode == 2 && !SaveGame->bHalloweenUnlocked)
+	{
+		Mode = 0; // Halloween is a choice only once the candles are full
+	}
+	SaveGame->ThemeMode = Mode;
+	SaveGame->Save();
+	const EPuzzleTheme Wanted = DesiredTheme();
+	if (Wanted != PuzzleStyle::GetTheme())
+	{
+		PuzzleStyle::SetTheme(Wanted);
+		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+	}
+}
+
 void APuzzleGameMode::CheckDemoCap()
 {
 	if (!PuzzleDemo::IsDemo() || bArcade || (bAutoPlayEnabled && !PuzzleDemo::IsCapTest()) || bGameOver || !PuzzleManager || PuzzleManager->Score < PuzzleDemo::ScoreCap())
@@ -1126,6 +1533,10 @@ void APuzzleGameMode::HandleCleared(const FPuzzleClearEvent& Event)
 	if (TrickOrTreat && TrickOrTreat->CheckArrival())
 	{
 		HandlePacketArrived();
+	}
+	if (bEventRun && HalloweenEvent && HalloweenEvent->CheckRiddleDue())
+	{
+		HandleRiddleDue();
 	}
 }
 
@@ -1353,46 +1764,6 @@ void APuzzleGameMode::FinishTrick(int32 Segment)
 	Later(1.8f, [this]() { ClosePacket(); });
 }
 
-void APuzzleGameMode::ChooseRiddle()
-{
-	if (!bPacketOpen || !TrickOrTreat)
-	{
-		return;
-	}
-	TrickOrTreat->Consume();
-	const bool bSaved = SaveGame && !bAutoPlayEnabled;
-	TrickOrTreat->StartRiddle(bSaved ? SaveGame->SeenRiddles : BotSeenRiddles);
-	if (bSaved)
-	{
-		SaveGame->Save();
-	}
-	PlaySfx(RelicSound, 0.8f, 0.95f);
-	if (UPuzzleHUDWidget* UI = GetUI())
-	{
-		UI->ShowCard(EPuzzleCard::Riddle);
-	}
-}
-
-void APuzzleGameMode::AnswerRiddle(int32 Position)
-{
-	if (!bPacketOpen || !TrickOrTreat || TrickOrTreat->GetChosenPosition() >= 0)
-	{
-		return;
-	}
-	const bool bRight = TrickOrTreat->AnswerRiddle(Position);
-	PlaySfx(bRight ? HolySound : ComboLostSound, 0.8f, bRight ? 1.02f : 0.9f);
-	Haptic(bRight ? 0.4f : 0.6f, 0.25f);
-	if (UPuzzleHUDWidget* UI = GetUI())
-	{
-		UI->ShowRiddleResult(bRight);
-	}
-}
-
-void APuzzleGameMode::FinishRiddle()
-{
-	ClosePacket();
-}
-
 void APuzzleGameMode::BotOpenPacket()
 {
 	if (!bAutoPlayEnabled || !TrickOrTreat || !TrickOrTreat->IsAvailable())
@@ -1432,18 +1803,7 @@ void APuzzleGameMode::BotOpenPacket()
 		}
 		else
 		{
-			ChooseRiddle();
-			// The bot "reads" the question, knows the answer three times in four, then lets the tale be read.
-			Later(5.f, [this]()
-			{
-				if (!TrickOrTreat || !bPacketOpen)
-				{
-					return;
-				}
-				const int32 Right = TrickOrTreat->RightPosition();
-				AnswerRiddle(FMath::FRand() < 0.75f ? Right : (Right + 1 + FMath::RandRange(0, 2)) % 4);
-				Later(7.f, [this]() { if (bPacketOpen) { FinishRiddle(); } });
-			});
+			ChooseTrick(); // the packet's riddle door was replaced by the event riddles
 		}
 	});
 }

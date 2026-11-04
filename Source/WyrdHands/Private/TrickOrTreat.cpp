@@ -6,6 +6,16 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
+bool UTrickOrTreat::IsEnabled()
+{
+#if UE_BUILD_SHIPPING
+	return false; // a Shipping build (the demo, the release) never has the packet, whatever its command line says
+#else
+	static const bool bOn = FParse::Param(FCommandLine::Get(), TEXT("packets")) || FParse::Param(FCommandLine::Get(), TEXT("treatpacket"));
+	return bOn;
+#endif
+}
+
 void UTrickOrTreat::Init(UPuzzleManager* InRules, AGridManager* InBoard)
 {
 	Rules = InRules;
@@ -23,7 +33,7 @@ void UTrickOrTreat::StartRound()
 
 bool UTrickOrTreat::CheckArrival()
 {
-	if (!Rules || !Rules->bRelicsEnabled || bAvailable || Rules->Score < NextPacketScore)
+	if (!IsEnabled() || !Rules || !Rules->bRelicsEnabled || bAvailable || Rules->Score < NextPacketScore)
 	{
 		return false;
 	}

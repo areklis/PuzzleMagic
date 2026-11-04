@@ -100,7 +100,7 @@ void AGothicEnvironment::AddCandle(const FVector& Base, float Height, float Radi
 	Wax->SetScalarParameterValue(TEXT("VeinStrength"), 0.f);
 	Wax->SetScalarParameterValue(TEXT("Roughness"), 0.45f);
 	// Engine cylinder: 100 units wide and tall, pivot at its centre.
-	AddMesh(CylinderMesh, FTransform(FRotator::ZeroRotator, Base + FVector(0.f, 0.f, Height * 0.5f), FVector(Radius / 50.f, Radius / 50.f, Height / 100.f)), Wax, true);
+	UStaticMeshComponent* WaxMesh = AddMesh(CylinderMesh, FTransform(FRotator::ZeroRotator, Base + FVector(0.f, 0.f, Height * 0.5f), FVector(Radius / 50.f, Radius / 50.f, Height / 100.f)), Wax, true);
 
 	const float Seed = FMath::FRandRange(0.f, 100.f);
 	const FVector FlameCenter = Base + FVector(0.f, 0.f, Height + Radius * 1.3f);
@@ -109,7 +109,7 @@ void AGothicEnvironment::AddCandle(const FVector& Base, float Height, float Radi
 	Flame->SetScalarParameterValue(TEXT("Seed"), Seed);
 	Flame->SetScalarParameterValue(TEXT("Intensity"), 4.f);
 	const FRotator FlameRotation = FRotationMatrix::MakeFromZX(GothicLayout::TowardCamera, FVector(1.f, 0.f, 0.f)).Rotator();
-	AddMesh(PlaneMesh, FTransform(FlameRotation, FlameCenter, FVector(Radius * 1.8f / 100.f, Radius * 3.6f / 100.f, 1.f)), Flame, false);
+	UStaticMeshComponent* FlameMesh = AddMesh(PlaneMesh, FTransform(FlameRotation, FlameCenter, FVector(Radius * 1.8f / 100.f, Radius * 3.6f / 100.f, 1.f)), Flame, false);
 
 	UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
 	Light->SetupAttachment(RootComponent);
@@ -124,10 +124,28 @@ void AGothicEnvironment::AddCandle(const FVector& Base, float Height, float Radi
 
 	FCandle& Candle = Candles.AddDefaulted_GetRef();
 	Candle.Light = Light;
+	Candle.WaxMesh = WaxMesh;
+	Candle.FlameMesh = FlameMesh;
+	if (bCandlesHidden)
+	{
+		// the event run asked for the wall candles to be hidden before they were built
+		if (WaxMesh) { WaxMesh->SetVisibility(false); }
+		if (FlameMesh) { FlameMesh->SetVisibility(false); }
+	}
 	Candle.Flame = Flame;
 	Candle.FlameCenter = FlameCenter;
 	Candle.Seed = Seed;
 	Candle.BaseIntensity = CandleIntensity;
+}
+
+void AGothicEnvironment::SetWallCandlesHidden(bool bHide)
+{
+	bCandlesHidden = bHide;
+	for (FCandle& Candle : Candles)
+	{
+		if (Candle.WaxMesh) { Candle.WaxMesh->SetVisibility(!bHide); }
+		if (Candle.FlameMesh) { Candle.FlameMesh->SetVisibility(!bHide); }
+	}
 }
 
 float AGothicEnvironment::SfxScale() const

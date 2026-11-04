@@ -1,4 +1,5 @@
 #include "HalloweenProps.h"
+#include "Engine/Texture2D.h"
 #include "PuzzleLite.h"
 #include "PuzzleStyle.h"
 #include "Components/StaticMeshComponent.h"
@@ -97,8 +98,50 @@ void AHalloweenProps::ClearAll()
 	Cauldrons.Reset();
 }
 
+void AHalloweenProps::SetEmptyFloor(bool bEmpty)
+{
+	if (bEmptyFloor == bEmpty)
+	{
+		return;
+	}
+	bEmptyFloor = bEmpty;
+	if (bLite)
+	{
+		// The pre-rendered picture has the cauldrons painted in: the event shows the cathedral picture without props (the Classic
+		// theme's) and hides the bat and steam sprites.
+		SetLiteLayerHidden(TEXT("bats"), bEmpty);
+		SetLiteLayerHidden(TEXT("steam"), bEmpty);
+		if (LiteBackdrop)
+		{
+			if (UMaterialInstanceDynamic* Back = Cast<UMaterialInstanceDynamic>(LiteBackdrop->GetMaterial(0)))
+			{
+				const TCHAR* Path = bEmpty ? TEXT("/Game/Lite/T_LiteBackdropEvent.T_LiteBackdropEvent") : PuzzleStyle::Current().LiteBackdrop;
+				UTexture2D* Texture = Path ? LoadObject<UTexture2D>(nullptr, Path) : nullptr;
+				if (!Texture && bEmpty)
+				{
+					Texture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Lite/T_LiteBackdropClassic.T_LiteBackdropClassic")); // no event picture: the Classic one
+				}
+				if (Texture)
+				{
+					Back->SetTextureParameterValue(TEXT("Tex"), Texture);
+				}
+			}
+		}
+		return;
+	}
+	ClearAll();
+	if (!bEmpty && PuzzleStyle::HasProps())
+	{
+		BuildAll();
+	}
+}
+
 void AHalloweenProps::FitToCamera()
 {
+	if (bEmptyFloor)
+	{
+		return;
+	}
 	APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
 	FVector2D Viewport(0.f, 0.f);
 	if (!Controller || !GEngine || !GEngine->GameViewport)

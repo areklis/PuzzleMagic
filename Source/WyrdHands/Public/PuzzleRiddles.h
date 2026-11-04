@@ -14,3 +14,8 @@ struct FPuzzleRiddle
 };
 
 const TArray<FPuzzleRiddle>& PuzzleRiddles();
+
+// The Halloween event asks every topic except DAY OF THE DEAD and the MARDI GRAS / NEW ORLEANS ones (the designer's choice).
+bool IsHalloweenEventRiddle(const FPuzzleRiddle& Riddle);
+// Indices into PuzzleRiddles() of the riddles the Halloween event may ask.
+const TArray<int32>& HalloweenEventRiddleIndices();

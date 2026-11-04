@@ -60,6 +60,11 @@ public:
 	static constexpr int32 LuckyCandleLuck = 25;
 	static constexpr int32 TrickLuck = 15;
 
+	// The packet is off: it is not part of the demo or the release until its cards, wording and Greek text are worked out with the
+	// designer. -packets (or -treatpacket, which also forces one into every round for recordings) turn it on for development.
+	// A phone has no command line, so it is always off there.
+	static bool IsEnabled();
+
 	void Init(UPuzzleManager* InRules, AGridManager* InBoard);
 	void StartRound();
 

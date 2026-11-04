@@ -41,7 +41,9 @@ enum class EPuzzleCard : uint8
 	Packet,   // Trick or treat?
 	Treat,    // the treat shop
 	Trick,    // the wheel
-	Riddle    // a folklore question
+	Riddle,   // the Halloween event's riddle
+	EventEnd, // the Halloween event's end: fades to black, then Success! or Game over and the prompt to click or touch
+	PlaySizes // PLAY: the board sizes, tiny 4x4 to large 8x8
 };
 
 // Buttons never take keyboard focus, so game keys keep reaching the player controller after a click.
@@ -100,6 +102,8 @@ public:
 	void ShowLessonCaption(int32 Number, int32 Count, const FString& Title, const FString& Body);
 	void HideLessonCaption();
 	void ShowLessonMarker(const FVector& World, const FString& Label, const FLinearColor& Color, float Life);
+	// The event's end screen: fades to black, then says Success! or Game over and asks for a click or touch to go back.
+	void ShowEventEnd(bool bSuccess);
 	void ResetRound();
 
 	// The "How to play" pages, from Page (0-based).
@@ -132,8 +136,10 @@ private:
 		ActArcade, ActArcadeStart, ActArcadeBegin, ActArcadeNext, ActArcadeRetry, // ActArcadeStart's Param = challenge to start at
 		ActPacket, ActTreat, ActTrick, ActPacketLater,
 		ActBuyTreat, // Param = offer index
-		ActRiddle, ActRiddleDone,
-		ActAnswer   // Param = the answer's position on the card
+		ActAnswer,   // Param = the position of the answer picked (0-3)
+		ActRiddleDone,
+		ActEventStart, // the Trick or Treat button of the menu
+		ActPlaySize    // Param = the board's side (4 to 8)
 	};
 
 	void BuildTutorialPage();
@@ -242,6 +248,8 @@ private:
 
 	TArray<FPopup> Popups;
 	EPuzzleCard CurrentCard = EPuzzleCard::None;
+	bool bEventEndSuccess = false;
+	float HudBoost = 1.f; // the buttons are this much bigger on a tall, narrow screen
 	float CardAge = 0.f;
 	float DisplayedScore = 0.f;
 	int32 LastCombo = 0;

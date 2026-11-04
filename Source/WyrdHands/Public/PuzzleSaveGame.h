@@ -4,6 +4,14 @@
 #include "GameFramework/SaveGame.h"
 #include "PuzzleSaveGame.generated.h"
 
+// A phone or tablet starts in portrait on a fresh install (the Play options button still switches to landscape and the choice is saved);
+// a PC has no orientation.
+#if PLATFORM_ANDROID || PLATFORM_IOS
+#define PUZZLE_PORTRAIT_DEFAULT true
+#else
+#define PUZZLE_PORTRAIT_DEFAULT false
+#endif
+
 UCLASS()
 class WYRDHANDS_API UPuzzleSaveGame : public USaveGame
 {
@@ -14,6 +22,21 @@ public:
 
 	UPROPERTY()
 	int32 BestScore = 0;
+
+	// The Halloween event's riddles already asked (indices into PuzzleRiddles()), so none comes back until the whole pool has been.
+	UPROPERTY()
+	TArray<int32> SeenRiddles;
+
+	// The Halloween event: the days (UHalloweenEvent::TodayNumber) on which its success of the day was won (one per day), the
+	// Theme option (0 Auto, 1 Desk, 2 Halloween) and whether five such days have unlocked the Halloween theme.
+	UPROPERTY()
+	TArray<int32> EventSuccessDays;
+
+	UPROPERTY()
+	uint8 ThemeMode = 0;
+
+	UPROPERTY()
+	bool bHalloweenUnlocked = false;
 
 	// The demo build keeps a best score for each of its two modes (BestScore is the one of the mode being played).
 	UPROPERTY()
@@ -58,9 +81,9 @@ public:
 	UPROPERTY()
 	uint8 Theme = 0;
 
-	// Phones and tablets: hold the screen upright (portrait) instead of sideways (landscape, the default).
+	// Phones and tablets: hold the screen upright (portrait, the default on a fresh install) or sideways (landscape).
 	UPROPERTY()
-	bool bPortrait = false;
+	bool bPortrait = PUZZLE_PORTRAIT_DEFAULT;
 
 	// Arcade and tutorial: how many steps of the campaign are beaten in a row.
 	UPROPERTY()
@@ -73,9 +96,6 @@ public:
 	UPROPERTY()
 	bool bSeenTutorial = false;
 
-	// The Trick-or-Treat riddles already asked, so none comes back until all have been.
-	UPROPERTY()
-	TArray<int32> SeenRiddles;
 
 	static UPuzzleSaveGame* LoadOrCreate();
 	void Save();

@@ -1,13 +1,13 @@
 ---
 name: build-test-packages
-description: Compile WyrdHands and build the Windows zip and the Android APK for testers. Use when asked to build, package, rebuild the test builds, or make the zip/APK.
+description: Compile Wyrd Hands and build the Windows zip and the Android APK for testers. Use when asked to build, package, rebuild the test builds, or make the zip/APK.
 ---
 
 # Build the test packages
 
 Run `powershell -File Tools\build_packages.ps1` (add `-Win` or `-Android` for one platform, `-Ue <engine folder>` and `-Out <folder>` if
 the defaults are wrong; `-DryRun` shows what it would do). It compiles the editor target, cooks and packages, retries a package once,
-zips Windows with `Tools/package_windows.py` and copies the APK to `<Out>\WyrdHands_Android_test.apk`. Output goes to the folder
+zips Windows with `Tools/package_windows.py` (`-Release` / `-ReleaseApk` build the full game as Shipping packages for players; see CLAUDE.md), and copies the APK to `<Out>\WyrdHands_Android_test.apk`. Output goes to the folder
 `PuzzleMagic_Builds` next to the repo unless `-Out` is given.
 
 Before you start

@@ -162,7 +162,7 @@ class Dev:
 
     def fps_sample(self):
         raw = self.adb("shell", "dumpsys", "SurfaceFlinger", "--list")
-        names = re.findall(r"SurfaceView\[com\.valhallastudios\.puzzlemagic/com\.epicgames\.unreal\.GameActivity\][^\s}]*", raw)
+        names = re.findall(r"SurfaceView\[com\.oakwyrdtales\.wyrdhands/com\.epicgames\.unreal\.GameActivity\][^\s}]*", raw)
         names += [l.strip() for l in raw.splitlines() if "GameActivity" in l and "SurfaceView" in l and "{" not in l]
         for name in dict.fromkeys(names):
             out = self.adb("shell", "dumpsys", "SurfaceFlinger", "--latency", '"%s"' % name)

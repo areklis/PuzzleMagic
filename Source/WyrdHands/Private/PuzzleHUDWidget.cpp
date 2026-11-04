@@ -8,6 +8,7 @@
 #include "PuzzleSaveGame.h"
 #include "GridManager.h"
 #include "TrickOrTreat.h"
+#include "HalloweenEvent.h"
 #include "PuzzleRiddles.h"
 #include "Blueprint/WidgetTree.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -345,11 +346,16 @@ void UPuzzleHUDWidget::BuildHUD()
 		PipSlot->SetPadding(FMargin(Pip == 0 ? 10.f : 2.f, 0.f, 0.f, 0.f));
 		ComboPips.Add(PipImage);
 	}
-	if (UOverlaySlot* RowSlot = Combo->AddChildToOverlay(ComboRow))
+	// The text and the stars shrink to stay inside the frame (a long combo number widens the text).
+	UScaleBox* ComboFit = WidgetTree->ConstructWidget<UScaleBox>();
+	ComboFit->SetStretch(EStretch::ScaleToFit);
+	ComboFit->SetStretchDirection(EStretchDirection::DownOnly);
+	ComboFit->AddChild(ComboRow);
+	if (UOverlaySlot* RowSlot = Combo->AddChildToOverlay(ComboFit))
 	{
-		RowSlot->SetHorizontalAlignment(HAlign_Center);
-		RowSlot->SetVerticalAlignment(VAlign_Center);
-		RowSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		RowSlot->SetHorizontalAlignment(HAlign_Fill);
+		RowSlot->SetVerticalAlignment(VAlign_Fill);
+		RowSlot->SetPadding(FMargin(24.f, 12.f, 24.f, 18.f));
 	}
 	ComboBadge = Combo;
 	Combo->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
@@ -628,6 +634,10 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 
 	CardContent->ClearChildren();
 	CardStars.Reset();
+	// The event's end screen has no card: the whole screen goes black.
+	const bool bEventEnd = Card == EPuzzleCard::EventEnd;
+	CardBg->SetVisibility(bEventEnd ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	CardDim->SetColorAndOpacity(bEventEnd ? FLinearColor(0.f, 0.f, 0.f, 1.f) : FLinearColor(0.f, 0.f, 0.01f, 0.62f));
 
 	const APuzzleGameMode* GameMode = GetGameMode();
 	const UPuzzleManager* Rules = GameMode ? GameMode->PuzzleManager.Get() : nullptr;
@@ -660,7 +670,7 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 	{
 		Add(MakeText(TEXT("Wyrd"), true, 84.f, Gold, 6.f));
 		Add(MakeText(TEXT("Hands"), true, 108.f, Gold, 7.f), -30.f);
-		Add(MakeText(PuzzleStyle::HasCathedral() ? TEXT("a dark folklore tile game") : TEXT("a route puzzle"), false, 32.f, Lavender, 3.f), -6.f);
+		Add(MakeText(TEXT("Block Puzzle"), false, 38.f, Lavender, 3.f), -6.f);
 
 		if (PuzzleDemo::IsDemo())
 		{
@@ -675,13 +685,18 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			Add(Btn(TEXT("EXIT"), FVector2D(520.f, 100.f), Ruby, Ruby2, ActExit), 14.f);
 			break;
 		}
-		Add(Btn(TEXT("PLAY"), FVector2D(560.f, 136.f), Emerald, Emerald2, ActPlay), 36.f);
-		const AGridManager* Board = GameMode ? GameMode->GridManager.Get() : nullptr;
-		Add(MakeText(FString::Printf(TEXT("course  %dx%d"), Board ? Board->GridWidth : 8, Board ? Board->GridHeight : 8), false, 30.f, Cyan, 3.f), 6.f);
+		if (!PuzzleDemo::IsDemo() && UHalloweenEvent::IsActiveToday())
+		{
+			// The seasonal event (Halloween until the end of November 2026): its button exists only while it runs.
+			Add(Btn(TEXT("TRICK OR TREAT"), FVector2D(560.f, 120.f), Pumpkin * 0.55f, Pumpkin2, ActEventStart), 24.f);
+		}
+		Add(Btn(TEXT("PLAY"), FVector2D(560.f, 136.f), Emerald, Emerald2, ActPlay), 24.f);
 		const int32 Best = Save ? Save->BestScore : 0;
 		Add(MakeText(Best > 0 ? FString::Printf(TEXT("best  %d"), Best) : TEXT("no best yet"), false, 30.f, PaleGold, 3.f), 2.f);
 		float NextTop = 22.f;
-		if (GameMode && GameMode->HasCampaign(0))
+		// The arcade campaign stays in the game, but its menu button is hidden for now (designer, 2026-10-27).
+		constexpr bool bShowArcadeButton = false;
+		if (bShowArcadeButton && GameMode && GameMode->HasCampaign(0))
 		{
 			Add(Btn(TEXT("ARCADE"), FVector2D(520.f, 100.f), Emerald, Emerald2, ActArcade, 0), NextTop);
 			NextTop = 14.f;
@@ -691,7 +706,12 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			Add(Btn(TEXT("TUTORIAL"), FVector2D(520.f, 100.f), Emerald, Emerald2, ActArcade, 1), NextTop);
 			NextTop = 14.f;
 		}
-		Add(Btn(TEXT("SELECT COURSE"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActCourses), NextTop);
+		// PLAY now offers the board sizes (the old SELECT COURSE list of 15 is not in the menu any more; its code stays).
+		constexpr bool bShowCourseButton = false;
+		if (bShowCourseButton)
+		{
+			Add(Btn(TEXT("SELECT COURSE"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActCourses), NextTop);
+		}
 		Add(Btn(TEXT("PLAY OPTIONS"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActOptions), 14.f);
 		Add(Btn(TEXT("DEMO"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActStartDemo), 14.f);
 		Add(Btn(TEXT("HOW TO PLAY"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActHowTo), 14.f);
@@ -711,6 +731,19 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			Add(Btn(TEXT("RESUME"), FVector2D(560.f, 136.f), Emerald, Emerald2, ActResume), 40.f);
 		}
 		Add(Btn(TEXT("MAIN MENU"), FVector2D(560.f, 116.f), Amethyst, Amethyst2, ActMenu), 24.f);
+		break;
+	}
+	case EPuzzleCard::PlaySizes:
+	{
+		Add(MakeText(TEXT("Play"), true, 84.f, Gold, 6.f));
+		Add(MakeText(TEXT("choose the board"), false, 32.f, Lavender, 3.f), 6.f);
+		static const TCHAR* const SizeNames[5] = { TEXT("TINY"), TEXT("SMALL"), TEXT("MEDIUM"), TEXT("BIG"), TEXT("LARGE") };
+		for (int32 Step = 0; Step < 5; ++Step)
+		{
+			const int32 Size = 4 + Step;
+			Add(Btn(FString::Printf(TEXT("%s  %dx%d"), SizeNames[Step], Size, Size), FVector2D(520.f, 100.f), Emerald, Emerald2, ActPlaySize, Size), Step == 0 ? 26.f : 12.f);
+		}
+		Add(Btn(TEXT("BACK"), FVector2D(380.f, 100.f), Amethyst, Amethyst2, ActMenu), 30.f);
 		break;
 	}
 	case EPuzzleCard::Courses:
@@ -765,14 +798,14 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			Add(ButtonRow(GraphicsButton, ScreenButton), 28.f);
 #endif
 		}
-		// The theme: each press goes to the next one (Desk, Halloween, Classic, ...) and reloads the map. Not in the demo.
+		// The Theme option: AUTO (the event's theme during an event, Desk otherwise), DESK (Desk, except in the event run) and
+		// HALLOWEEN (a choice once five successes of the event have unlocked it). Each press goes to the next; the map reloads when
+		// the theme changes. Not in the demo.
 		if (!PuzzleDemo::IsDemo())
 		{
-			const EPuzzleTheme ThemeNow = GameMode ? GameMode->GetTheme() : PuzzleStyle::GetTheme();
-			const bool bHalloween = ThemeNow == EPuzzleTheme::Halloween;
-			const bool bClassic = ThemeNow == EPuzzleTheme::Classic;
-			const FString ThemeLabel = FString::Printf(TEXT("THEME  %s"), PuzzleStyle::Defs(ThemeNow).Name);
-			Add(Btn(ThemeLabel, FVector2D(440.f, 84.f), bHalloween ? Ruby : (bClassic ? Amethyst : Emerald), bHalloween ? Ruby2 : (bClassic ? Amethyst2 : Emerald2), ActToggleLook), 20.f);
+			const int32 Mode = Save ? Save->ThemeMode : 0;
+			const TCHAR* ModeName = Mode == 1 ? TEXT("DESK") : (Mode == 2 ? TEXT("HALLOWEEN") : TEXT("AUTO"));
+			Add(Btn(FString::Printf(TEXT("THEME  %s"), ModeName), FVector2D(440.f, 84.f), Mode == 2 ? Ruby : (Mode == 1 ? Amethyst : Emerald), Mode == 2 ? Ruby2 : (Mode == 1 ? Amethyst2 : Emerald2), ActToggleLook), 20.f);
 		}
 		auto VolumeSlider = [this](float Value, bool bMusic) -> UWidget*
 		{
@@ -956,7 +989,6 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			const FVector2D DoorSize(222.f, 134.f);   // three doors + padding stay between the card's frame lines
 			Doors->AddChildToHorizontalBox(Btn(TEXT("TREAT"), DoorSize, Emerald, Emerald2, ActTreat))->SetPadding(FMargin(6.f, 0.f));
 			Doors->AddChildToHorizontalBox(Btn(TEXT("TRICK"), DoorSize, Ruby, Ruby2, ActTrick))->SetPadding(FMargin(6.f, 0.f));
-			Doors->AddChildToHorizontalBox(Btn(TEXT("RIDDLE"), DoorSize, Pumpkin * 0.55f, Pumpkin2, ActRiddle))->SetPadding(FMargin(6.f, 0.f));
 			Add(Doors, 40.f);
 		}
 		UTextBlock* Explain = MakeText(TEXT("treat: buy luck, a tile or a relic\ntrick: spin the wheel of fortunes\nriddle: answer a tale of the dark for luck"), false, 26.f, FLinearColor(0.9f, 0.86f, 1.f), 3.f);
@@ -1022,17 +1054,25 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		Add(Btn(TEXT("BACK"), FVector2D(300.f, 96.f), Amethyst, Amethyst2, ActPacket), 22.f);
 		break;
 	}
+	case EPuzzleCard::EventEnd:
+	{
+		const bool bSuccess = bEventEndSuccess;
+		Add(MakeText(bSuccess ? TEXT("Success!") : TEXT("Game over"), true, 96.f, bSuccess ? Gold : Danger, 7.f));
+		Add(MakeText(bSuccess ? TEXT("five treats") : TEXT("five tricks"), false, 40.f, bSuccess ? LuckGreen : Lavender, 4.f), 18.f);
+		Add(MakeText(TEXT("click or touch the screen to go back"), false, 32.f, PaleGold, 3.f), 60.f);
+		break;
+	}
 	case EPuzzleCard::Riddle:
 	{
-		const UTrickOrTreat* Packet = GameMode ? GameMode->TrickOrTreat.Get() : nullptr;
+		const UHalloweenEvent* Event = GameMode ? GameMode->HalloweenEvent.Get() : nullptr;
 		const TArray<FPuzzleRiddle>& Riddles = PuzzleRiddles();
-		if (!Packet || !Riddles.IsValidIndex(Packet->GetRiddle()))
+		if (!Event || !Riddles.IsValidIndex(Event->GetRiddle()))
 		{
 			break;
 		}
-		const FPuzzleRiddle& Riddle = Riddles[Packet->GetRiddle()];
-		const int32 Chosen = Packet->GetChosenPosition();
-		const int32 Right = Packet->RightPosition();
+		const FPuzzleRiddle& Riddle = Riddles[Event->GetRiddle()];
+		const int32 Chosen = Event->GetChosenPosition();
+		const int32 Right = Event->RightPosition();
 		Add(MakeText(Riddle.Topic, false, 26.f, Pumpkin, 3.f));
 		Add(MakeText(TEXT("Riddle"), true, 64.f, Gold, 6.f), -2.f);
 		UTextBlock* Question = MakeText(Riddle.Question, false, 34.f, FLinearColor::White, 3.f);
@@ -1050,13 +1090,12 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 				else if (Position == Chosen) { Fill = Ruby; Fill2 = Ruby2; }
 				else { Fill = Amethyst * 0.45f; Fill2 = Amethyst2 * 0.45f; }
 			}
-			Add(Btn(Riddle.Answers[Packet->AnswerAt(Position)], AnswerSize, Fill, Fill2, ActAnswer, Position), Position == 0 ? 22.f : 10.f);
+			Add(Btn(Riddle.Answers[Event->AnswerAt(Position)], AnswerSize, Fill, Fill2, ActAnswer, Position), Position == 0 ? 22.f : 10.f);
 		}
 		if (Chosen >= 0)
 		{
 			const bool bWasRight = Chosen == Right;
-			Add(MakeText(bWasRight ? FString::Printf(TEXT("Right!  +%d luck"), UTrickOrTreat::RiddleLuck) : FString(TEXT("Not quite. The dark keeps its secrets...")),
-				false, 34.f, bWasRight ? LuckGreen : FLinearColor(1.f, 0.55f, 0.45f), 4.f), 18.f);
+			Add(MakeText(bWasRight ? TEXT("Treat!") : TEXT("Trick!"), true, 72.f, bWasRight ? LuckGreen : Danger, 6.f), 14.f);
 			UTextBlock* Lore = MakeText(Riddle.Lore, false, 28.f, PaleGold, 3.f);
 			Lore->SetAutoWrapText(true);
 			Lore->SetJustification(ETextJustify::Center);
@@ -1215,8 +1254,11 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 	switch (Action)
 	{
 	case ActPlay:
+		ShowCard(EPuzzleCard::PlaySizes); // PLAY offers the board sizes
+		break;
+	case ActPlaySize:
 		GameMode->SetAutoPlay(false);
-		GameMode->StartEndless();
+		GameMode->PlayBoard(Param);
 		break;
 	case ActPlayDemo:
 		GameMode->SetAutoPlay(false);
@@ -1251,7 +1293,11 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 		RefreshCard();
 		break;
 	case ActToggleLook:
-		GameMode->SetTheme(PuzzleStyle::NextTheme(GameMode->GetTheme())); // reloads the map
+		GameMode->CycleThemeMode(); // reloads the map when the theme changes
+		RefreshCard();
+		break;
+	case ActEventStart:
+		GameMode->StartEventFromMenu();
 		break;
 	case ActToggleScreen:
 		GameMode->SetFullscreen(!GameMode->IsFullscreen());
@@ -1275,7 +1321,6 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 	case ActTrick:   GameMode->ChooseTrick(); break;
 	case ActPacketLater: GameMode->ClosePacket(); break;
 	case ActBuyTreat: GameMode->BuyTreat(Param); break;
-	case ActRiddle:  GameMode->ChooseRiddle(); break;
 	case ActAnswer:  GameMode->AnswerRiddle(Param); break;
 	case ActRiddleDone: GameMode->FinishRiddle(); break;
 	case ActTutorial:
@@ -1373,7 +1418,7 @@ void UPuzzleHUDWidget::BuildTutorialPage()
 		  PuzzleLocale::Text(TEXT("howto.luck"), TEXT("Every combo step gathers +6 LUCK. Relics spend it: Holy Light -20, Reroll -12.\n\n")
 		  TEXT("The candles burn with your luck. Let it die, and the things in the dark wake.")) });
 	}
-	if (TutorialRules && TutorialRules->bRelicsEnabled)
+	if (UTrickOrTreat::IsEnabled() && TutorialRules && TutorialRules->bRelicsEnabled)
 	{
 		Pages.Add({ TEXT("Trick or Treat"),
 		  { { IconStar, Pumpkin, TEXT("TREAT") }, { IconReroll, Danger, TEXT("TRICK") } },
@@ -1570,6 +1615,20 @@ void UPuzzleHUDWidget::ShowWheel(int32 Segment)
 	bWheelDone = false;
 }
 
+void UPuzzleHUDWidget::ShowEventEnd(bool bSuccess)
+{
+	bEventEndSuccess = bSuccess;
+	ShowCard(EPuzzleCard::EventEnd);
+}
+
+void UPuzzleHUDWidget::ShowRiddleResult(bool bRight)
+{
+	if (CurrentCard == EPuzzleCard::Riddle)
+	{
+		ShowCard(EPuzzleCard::Riddle); // built again, now with the answer marked
+	}
+}
+
 void UPuzzleHUDWidget::ShowTrickResult(int32 Segment, const FString& Line)
 {
 	const bool bGood = UTrickOrTreat::IsGoodSegment(Segment);
@@ -1639,12 +1698,6 @@ void UPuzzleHUDWidget::HideLessonCaption()
 void UPuzzleHUDWidget::ShowLessonMarker(const FVector& World, const FString& Label, const FLinearColor& Color, float Life)
 {
 	AddWorldPopup(MakeText(Label, true, 36.f, Color, 5.f), World, Life, 1.f, 0.f, 0.f);
-}
-
-void UPuzzleHUDWidget::ShowRiddleResult(bool bRight)
-{
-	RefreshCard();
-	AddPopup(MakeText(bRight ? TEXT("Wise!") : TEXT("Wrong!"), false, 110.f, bRight ? UIStyle::LuckGreen : UIStyle::Danger, 7.f), FVector2D(0.5f, 0.12f), 1.6f, 1.f);
 }
 
 void UPuzzleHUDWidget::ShowRelicGained(ERelic Relic)
@@ -1792,6 +1845,16 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 		FVector2D ComboSpot;
 		if (ComboPC && UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(ComboPC, FVector(10.f, -620.f, 10.f), ComboSpot, true))
 		{
+			// The spot behind the board can leave the screen on some boards and window shapes: the badge (it pops to about 1.4 times its
+			// size) always stays whole inside the frame.
+			const FVector2D Desired = ComboBadge->GetDesiredSize();
+			const float HalfWidth = FMath::Max(Desired.X, 330.f) * 0.5f * 1.4f + 6.f;
+			const float HalfHeight = FMath::Max(Desired.Y, 92.f) * 0.5f * 1.4f + 6.f;
+			if (CanvasSize.X > 2.f * HalfWidth && CanvasSize.Y > 2.f * HalfHeight)
+			{
+				ComboSpot.X = FMath::Clamp(ComboSpot.X, HalfWidth, CanvasSize.X - HalfWidth);
+				ComboSpot.Y = FMath::Clamp(ComboSpot.Y, HalfHeight, CanvasSize.Y - HalfHeight);
+			}
 			ComboAnchorFraction = ComboSpot / FVector2D(FMath::Max(CanvasSize.X, 1.f), FMath::Max(CanvasSize.Y, 1.f));
 			if (UCanvasPanelSlot* ComboSlotNow = Cast<UCanvasPanelSlot>(ComboBadge->Slot))
 			{
@@ -1839,7 +1902,7 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 
 		RelicPop[RelicIndex] = FMath::Max(RelicPop[RelicIndex] - InDeltaTime * 2.f, 0.f);
 		const bool bArmed = bTargeting && RelicIndex == static_cast<int32>(ERelic::HolyLight);
-		RelicBadges[RelicIndex]->SetRenderScale(FVector2D(1.f + 0.25f * RelicPop[RelicIndex] + (bArmed ? 0.06f * FMath::Sin(Time * 9.f) : 0.f)));
+		RelicBadges[RelicIndex]->SetRenderScale(FVector2D(HudBoost * (1.f + 0.25f * RelicPop[RelicIndex] + (bArmed ? 0.06f * FMath::Sin(Time * 9.f) : 0.f))));
 		if (UMaterialInstanceDynamic* MID = RelicIcons[RelicIndex]->GetDynamicMaterial())
 		{
 			MID->SetScalarParameterValue(TEXT("Glow"), bArmed ? 1.5f + 0.5f * FMath::Sin(Time * 9.f) : (Charges > 0 ? 0.5f : 0.f));
@@ -1936,7 +1999,7 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 #if PLATFORM_IOS || PLATFORM_ANDROID
 		Hint = TEXT("DEMO - the computer is playing");
 #else
-		Hint = TEXT("DEMO - the computer is playing\n[P] menu");
+		Hint = TEXT("DEMO - the computer is playing\n[Esc] menu");
 #endif
 		HintColor = Cyan;
 	}
@@ -1980,7 +2043,24 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	}
 	else if (GameMode->Flow == EPuzzleFlow::Playing)
 	{
+#if PLATFORM_ANDROID || PLATFORM_IOS
 		Hint = (GameMode->InputHandler && GameMode->InputHandler->IsHoveringReserve()) ? TEXT("Drop to hold it for later") : TEXT("Drag a piece onto the board");
+#else
+		// PC mouse: a click picks a piece up, the next click puts it down.
+		const bool bHolding = GameMode->InputHandler && GameMode->InputHandler->IsMouseHolding();
+		if (GameMode->InputHandler && GameMode->InputHandler->IsHoveringReserve())
+		{
+			Hint = TEXT("Click to hold it for later");
+		}
+		else if (bHolding)
+		{
+			Hint = TEXT("Click to put it down\nEsc puts it back");
+		}
+		else
+		{
+			Hint = TEXT("Click a piece, then click where it goes");
+		}
+#endif
 	}
 	HintText->SetText(FText::FromString(Hint));
 	HintText->SetColorAndOpacity(FSlateColor(HintColor));
@@ -2007,14 +2087,44 @@ void UPuzzleHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 
 	TickPopups(InDeltaTime);
 
+	// On a tall, narrow screen (a phone held upright) the whole interface shrinks with the width: the buttons are made bigger, each
+	// growing from its own corner so it stays on the screen.
+	{
+		const bool bTall = CanvasSize.Y > CanvasSize.X * 1.2f;
+		const float Boost = bTall ? FMath::Clamp(1.f + (CanvasSize.Y / FMath::Max(CanvasSize.X, 1.f) - 1.2f) * 0.55f, 1.f, 1.8f) : 1.f;
+		HudBoost = Boost;
+		if (MenuButton)
+		{
+			MenuButton->SetRenderTransformPivot(FVector2D(0.f, 0.f));
+			MenuButton->SetRenderScale(FVector2D(Boost));
+		}
+		for (int32 Index = 0; Index < RelicBadges.Num(); ++Index)
+		{
+			if (RelicBadges[Index])
+			{
+				RelicBadges[Index]->SetRenderTransformPivot(FVector2D(Index == 0 ? 0.f : 1.f, 1.f)); // the Holy Light button hangs at the bottom left, Reroll at the bottom right
+			}
+		}
+	}
+
 	// Card entrance: dim fades in, the card springs up; result stars land one by one.
 	if (CurrentCard != EPuzzleCard::None)
 	{
 		CardAge += InDeltaTime;
-		CardDim->SetRenderOpacity(FMath::Min(CardAge / 0.25f, 1.f));
-		const float Spring = BackOut(CardAge / 0.4f);
-		CardPanel->SetRenderScale(FVector2D(0.7f + 0.3f * Spring));
-		CardPanel->SetRenderOpacity(FMath::Min(CardAge / 0.15f, 1.f));
+		if (CurrentCard == EPuzzleCard::EventEnd)
+		{
+			// The event's end: the screen fades to black, then the words and the prompt come up.
+			CardDim->SetRenderOpacity(FMath::Min(CardAge / 1.6f, 1.f));
+			CardPanel->SetRenderScale(FVector2D(1.f));
+			CardPanel->SetRenderOpacity(FMath::Clamp((CardAge - 1.6f) / 0.8f, 0.f, 1.f));
+		}
+		else
+		{
+			CardDim->SetRenderOpacity(FMath::Min(CardAge / 0.25f, 1.f));
+			const float Spring = BackOut(CardAge / 0.4f);
+			CardPanel->SetRenderScale(FVector2D(0.7f + 0.3f * Spring));
+			CardPanel->SetRenderOpacity(FMath::Min(CardAge / 0.15f, 1.f));
+		}
 		for (int32 Index = 0; Index < CardStars.Num(); ++Index)
 		{
 			const float Local = (CardAge - 0.45f - 0.28f * Index) / 0.35f;

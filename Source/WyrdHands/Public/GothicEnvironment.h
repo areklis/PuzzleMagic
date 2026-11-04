@@ -18,7 +18,9 @@ class WYRDHANDS_API AGothicEnvironment : public AActor
 {
 	GENERATED_BODY()
 
-public:
+public:	// The Halloween event run takes the wall candles away (the board has its own candles then); they come back after it.
+	void SetWallCandlesHidden(bool bHidden);
+
 	AGothicEnvironment();
 
 	virtual void BeginPlay() override;
@@ -45,6 +47,8 @@ private:
 	struct FCandle
 	{
 		TObjectPtr<UPointLightComponent> Light = nullptr;
+		TObjectPtr<UStaticMeshComponent> WaxMesh = nullptr;
+		TObjectPtr<UStaticMeshComponent> FlameMesh = nullptr;
 		TObjectPtr<class UMaterialInstanceDynamic> Flame = nullptr;
 		FVector FlameCenter = FVector::ZeroVector;
 		float Seed = 0.f;
@@ -146,6 +150,7 @@ private:
 	void AddCandle(const FVector& Base, float Height, float Radius, bool bCastShadows);
 
 	TArray<FCandle> Candles;
+	bool bCandlesHidden = false;
 
 	UPROPERTY(VisibleAnywhere, Category = "Gothic")
 	TObjectPtr<USpotLightComponent> BoardLight;
