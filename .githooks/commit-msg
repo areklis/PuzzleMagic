@@ -1,0 +1,15 @@
+#!/bin/sh
+# Wyrd Hands commit rule: first word is a Jira key (KAN-<n>); no Jira commands in the message.
+# Turn on once per clone: git config core.hooksPath .githooks
+first=$(head -n 1 "$1")
+case "$first" in
+  Merge\ *|Revert\ *|fixup!*|squash!*) exit 0 ;;
+esac
+if ! printf '%s' "$first" | grep -Eq '^KAN-[0-9]+ [a-z]+(\([a-z0-9-]+\))?: .+'; then
+  echo "commit rejected: start with the Jira key, e.g.  KAN-42 feat(android): short subject" >&2
+  exit 1
+fi
+if grep -Eq 'KAN-[0-9]+[[:space:]]+#[a-z]' "$1"; then
+  echo "commit rejected: no Jira commands (#done, #time, #comment) in commit messages" >&2
+  exit 1
+fi

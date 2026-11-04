@@ -42,3 +42,15 @@ id_ed25519*
 *.keystore
 *.jks
 keystore.properties
+
+# Local-only and generated files: not needed on GitHub
+Demo/Itch/
+Demo/*_AV1.mp4
+Demo/*_Halloween_Demo*.mp4
+Demo/*_Lessons.mp4
+Demo/*_Tutorial.mp4
+RawAudio/_orig_before_*/
+Build/*/FileOpenOrder/
+.vsconfig
+.vs/
+*.log

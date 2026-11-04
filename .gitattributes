@@ -16,3 +16,4 @@
 # Small binaries kept in Git itself
 *.ttf binary
 *.ico binary
+.githooks/* text eol=lf
