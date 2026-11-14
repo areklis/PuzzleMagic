@@ -1,0 +1,1967 @@
+{
+  "format": 1,
+  "kind": "pilot",
+  "name": "Night Walk: Pilot",
+  "finale": "The gravedigger lies still. The churchyard falls behind you. The night is long.",
+  "steps": [
+    {
+      "title": "The Gate",
+      "goal": 0,
+      "goalRoutes": 1,
+      "timeLimit": 0,
+      "grid": [
+        4,
+        4
+      ],
+      "holdSlot": false,
+      "relics": {
+        "holyLight": false,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "A route runs from one edge to the far edge.",
+      "outro": "The hands let go. A first road.",
+      "hint": "Lay the piece along a row.",
+      "board": [],
+      "tray": {
+        "after": "end",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "The Bend",
+      "goal": 0,
+      "goalRoutes": 1,
+      "timeLimit": 0,
+      "grid": [
+        4,
+        4
+      ],
+      "holdSlot": false,
+      "relics": {
+        "holyLight": false,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Roads may turn. Close the chain upward.",
+      "outro": "The road bends and leaves.",
+      "hint": "Place the piece above the last hand.",
+      "board": [
+        {
+          "x": 0,
+          "y": 2,
+          "color": "red",
+          "dir": "right"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "color": "red",
+          "dir": "right"
+        }
+      ],
+      "tray": {
+        "after": "end",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Twin Roads",
+      "goal": 0,
+      "goalRoutes": 2,
+      "timeLimit": 0,
+      "grid": [
+        4,
+        4
+      ],
+      "holdSlot": false,
+      "relics": {
+        "holyLight": false,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Two roads, two rows.",
+      "outro": "Two roads, two rows, side by side.",
+      "hint": "One piece per row.",
+      "board": [],
+      "tray": {
+        "after": "end",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "black"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "The Closed Ring",
+      "goal": 0,
+      "goalRoutes": 1,
+      "timeLimit": 0,
+      "grid": [
+        4,
+        4
+      ],
+      "holdSlot": false,
+      "relics": {
+        "holyLight": false,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "A chain that ends where it began is a ring, and a ring is worth nothing.",
+      "outro": "You walked away from the ring.",
+      "hint": "Leave by a different side.",
+      "board": [
+        {
+          "x": 0,
+          "y": 1,
+          "color": "red",
+          "dir": "right"
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "color": "red",
+          "dir": "right"
+        }
+      ],
+      "tray": {
+        "after": "end",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  -1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "left",
+                "left"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "The Held Hand",
+      "goal": 0,
+      "goalRoutes": 2,
+      "timeLimit": 0,
+      "grid": [
+        5,
+        5
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": false,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Set one piece aside in the hold slot for later.",
+      "outro": "Patience is a road too.",
+      "hint": "Hold the piece you cannot place yet.",
+      "board": [],
+      "tray": {
+        "after": "end",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "First Footsteps",
+      "goal": 100,
+      "goalRoutes": 0,
+      "timeLimit": 0,
+      "grid": [
+        5,
+        5
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": false,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Walk freely and gather a score.",
+      "outro": "The path grows clearer.",
+      "hint": "Long roads pay more.",
+      "board": [],
+      "tray": {
+        "after": "random",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "A Second Throw",
+      "goal": 140,
+      "goalRoutes": 0,
+      "timeLimit": 0,
+      "grid": [
+        5,
+        5
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": false,
+        "reroll": true,
+        "rerollCharges": 1
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Unwanted pieces may be thrown back once.",
+      "outro": "The dice are kind tonight.",
+      "hint": "Use the reroll when the tray is stuck.",
+      "board": [],
+      "tray": {
+        "after": "random",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ]
+        ],
+        "rerollBuckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Candle and Crossing",
+      "goal": 180,
+      "goalRoutes": 0,
+      "timeLimit": 0,
+      "grid": [
+        5,
+        5
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": true,
+        "reroll": false,
+        "holyLightCharges": 1
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Holy light clears a crowded board.",
+      "outro": "The threshold is behind you.",
+      "hint": "Clear a jam with the light.",
+      "board": [],
+      "tray": {
+        "after": "random",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Lychgate",
+      "goal": 0,
+      "goalRoutes": 4,
+      "timeLimit": 0,
+      "grid": [
+        5,
+        5
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": false,
+        "reroll": true
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Four roads cross the churchyard.",
+      "outro": "The gate swings open.",
+      "hint": "Share a tile to earn the crossing bonus.",
+      "board": [],
+      "tray": {
+        "after": "random",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "dirs": [
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ]
+              ],
+              "dirs": [
+                "up",
+                "up",
+                "up",
+                "up"
+              ],
+              "color": "red"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "title": "The Bell Tolls",
+      "goal": 250,
+      "goalRoutes": 0,
+      "timeLimit": 150,
+      "grid": [
+        6,
+        6
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": true,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "The bell will not wait. Gather the score.",
+      "outro": "Silence returns.",
+      "hint": "Chain long roads before the bell.",
+      "board": [],
+      "tray": {
+        "after": "random",
+        "buckets": []
+      }
+    },
+    {
+      "title": "Pumpkin Lanterns",
+      "goal": 300,
+      "goalRoutes": 0,
+      "timeLimit": 0,
+      "grid": [
+        6,
+        6
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": true,
+        "reroll": true
+      },
+      "bonus": {
+        "pumpkin": true,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "Chain a road into a lantern to burst it.",
+      "outro": "The lanterns glow.",
+      "hint": "Aim roads through the pumpkins.",
+      "board": [],
+      "tray": {
+        "after": "random",
+        "buckets": []
+      }
+    },
+    {
+      "title": "The Gravedigger",
+      "goal": 0,
+      "goalRoutes": 5,
+      "timeLimit": 0,
+      "grid": [
+        6,
+        6
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": true,
+        "reroll": true
+      },
+      "bonus": {
+        "pumpkin": true,
+        "fullPotion": true,
+        "emptyPotion": true
+      },
+      "intro": "Link the full vial to the empty one.",
+      "outro": "The churchyard is quiet.",
+      "hint": "Run a road from the full vial to the empty.",
+      "board": [],
+      "tray": {
+        "after": "random",
+        "buckets": []
+      }
+    },
+    {
+      "title": "The Gravedigger's Vow",
+      "goal": 0,
+      "goalRoutes": 6,
+      "timeLimit": 0,
+      "grid": [
+        6,
+        6
+      ],
+      "holdSlot": true,
+      "relics": {
+        "holyLight": true,
+        "reroll": false
+      },
+      "bonus": {
+        "pumpkin": false,
+        "fullPotion": false,
+        "emptyPotion": false
+      },
+      "intro": "The gravedigger bars the road with his spade. Six roads, or none.",
+      "outro": "His spade falls silent. The gate swings wide.",
+      "hint": "Short pieces fill the gaps; an upright hand joins the top two rows.",
+      "board": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": "black",
+          "dir": "right"
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": "black",
+          "dir": "right"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "color": "black",
+          "dir": "right"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "color": "black",
+          "dir": "right"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "color": "black",
+          "dir": "right"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "color": "black",
+          "dir": "right"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "color": "black",
+          "dir": "up"
+        }
+      ],
+      "tray": {
+        "after": "end",
+        "buckets": [
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right"
+              ],
+              "color": "red"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "dirs": [
+                "right",
+                "right"
+              ],
+              "color": "purple"
+            }
+          ],
+          [
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "dirs": [
+                "up"
+              ],
+              "color": "red"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  2,
+                  0
+                ]
+              ],
+              "dirs": [
+                "left",
+                "left",
+                "left"
+              ],
+              "color": "black"
+            },
+            {
+              "cells": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "dirs": [
+                "down",
+                "down"
+              ],
+              "color": "black"
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}

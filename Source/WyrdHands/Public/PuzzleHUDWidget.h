@@ -43,7 +43,10 @@ enum class EPuzzleCard : uint8
 	Trick,    // the wheel
 	Riddle,   // the Halloween event's riddle
 	EventEnd, // the Halloween event's end: fades to black, then Success! or Game over and the prompt to click or touch
-	PlaySizes // PLAY: the board sizes, tiny 4x4 to large 8x8
+	PlaySizes, // PLAY: the board sizes, tiny 4x4 to large 8x8
+	Stats,     // the best score of each board, games finished, the longest route
+	About,     // credits, licences, version, privacy
+	Levels     // the pilot ladder's level select (behind the PuzzlePilot switch)
 };
 
 // Buttons never take keyboard focus, so game keys keep reaching the player controller after a click.
@@ -139,11 +142,19 @@ private:
 		ActAnswer,   // Param = the position of the answer picked (0-3)
 		ActRiddleDone,
 		ActEventStart, // the Trick or Treat button of the menu
-		ActPlaySize    // Param = the board's side (4 to 8)
+		ActPlaySize,   // Param = the board's side (4 to 8)
+		ActOpenCard,   // Param = the EPuzzleCard to show (the BACK buttons of Stats and About)
+		ActStats,      // opens Stats and remembers the card it came from
+		ActAbout,      // opens About and remembers the card it came from
+		ActLevel       // Param = pilot level to start (0-based); -1 = still locked, does nothing
 	};
 
 	void BuildTutorialPage();
 	int32 TutorialPage = 0;
+	// HOW TO PLAY opened from the pause card goes back to it (the run goes on); from the menu it goes back to the menu.
+	bool bTutorialFromPause = false;
+	// The card Stats and About return to.
+	EPuzzleCard SubCardReturn = EPuzzleCard::Menu;
 
 	// --- Builders ---
 	FSlateFontInfo Font(bool bTitle, float Size, float Outline = 4.f) const;
