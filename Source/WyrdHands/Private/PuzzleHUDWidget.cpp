@@ -1,6 +1,7 @@
 #include "PuzzleHUDWidget.h"
 #include "PuzzleStyle.h"
 #include "PuzzleDemo.h"
+#include "PuzzleRank.h"
 #include "PuzzleLocale.h"
 #include "PuzzleGameMode.h"
 #include "PuzzleManager.h"
@@ -38,6 +39,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Misc/ConfigCacheIni.h"
 
 namespace UIStyle
 {
@@ -671,6 +673,11 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		Add(MakeText(TEXT("Wyrd"), true, 84.f, Gold, 6.f));
 		Add(MakeText(TEXT("Hands"), true, 108.f, Gold, 7.f), -30.f);
 		Add(MakeText(TEXT("Block Puzzle"), false, 38.f, Lavender, 3.f), -6.f);
+		if (!PuzzleDemo::IsDemo())
+		{
+			const int32 RankPoints = Save ? PuzzleRank::Points(Save->RoutesCleared, Save->GamesPlayed) : 0;
+			Add(MakeText(PuzzleRank::Name(PuzzleRank::RankOf(RankPoints)), false, 30.f, PaleGold, 3.f), 2.f);
+		}
 
 		if (PuzzleDemo::IsDemo())
 		{
@@ -706,6 +713,11 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			Add(Btn(TEXT("TUTORIAL"), FVector2D(520.f, 100.f), Emerald, Emerald2, ActArcade, 1), NextTop);
 			NextTop = 14.f;
 		}
+		if (GameMode && GameMode->IsPilotLadder() && GameMode->HasCampaign(2))
+		{
+			Add(Btn(TEXT("NIGHT WALK"), FVector2D(520.f, 100.f), Emerald, Emerald2, ActArcade, 2), NextTop);
+			NextTop = 14.f;
+		}
 		// PLAY now offers the board sizes (the old SELECT COURSE list of 15 is not in the menu any more; its code stays).
 		constexpr bool bShowCourseButton = false;
 		if (bShowCourseButton)
@@ -715,6 +727,8 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		Add(Btn(TEXT("PLAY OPTIONS"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActOptions), 14.f);
 		Add(Btn(TEXT("DEMO"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActStartDemo), 14.f);
 		Add(Btn(TEXT("HOW TO PLAY"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActHowTo), 14.f);
+		Add(ButtonRow(Btn(TEXT("STATS"), FVector2D(232.f, 100.f), Amethyst, Amethyst2, ActStats),
+			Btn(TEXT("ABOUT"), FVector2D(232.f, 100.f), Amethyst, Amethyst2, ActAbout)), 14.f);
 		Add(Btn(TEXT("EXIT"), FVector2D(520.f, 100.f), Ruby, Ruby2, ActExit), 14.f);
 		break;
 	}
@@ -730,7 +744,111 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		{
 			Add(Btn(TEXT("RESUME"), FVector2D(560.f, 136.f), Emerald, Emerald2, ActResume), 40.f);
 		}
-		Add(Btn(TEXT("MAIN MENU"), FVector2D(560.f, 116.f), Amethyst, Amethyst2, ActMenu), 24.f);
+		if (!PuzzleDemo::IsDemo())
+		{
+			// Start this board over, or read the rules and the records without losing the run.
+			Add(Btn(TEXT("RESTART"), FVector2D(560.f, 100.f), Amethyst, Amethyst2, ActRetry), 18.f);
+			Add(ButtonRow(Btn(TEXT("HOW TO PLAY"), FVector2D(262.f, 100.f), Amethyst, Amethyst2, ActHowTo),
+				Btn(TEXT("STATS"), FVector2D(262.f, 100.f), Amethyst, Amethyst2, ActStats)), 14.f);
+		}
+		Add(Btn(TEXT("MAIN MENU"), FVector2D(560.f, 100.f), Ruby, Ruby2, ActMenu), 14.f);
+		break;
+	}
+	case EPuzzleCard::Stats:
+	{
+		Add(MakeText(TEXT("Stats"), true, 72.f, Gold, 6.f));
+		Add(MakeText(TEXT("your best on each board"), false, 30.f, Lavender, 3.f), 6.f);
+		{
+			const int32 RankPoints = Save ? PuzzleRank::Points(Save->RoutesCleared, Save->GamesPlayed) : 0;
+			const int32 ToNext = PuzzleRank::PointsToNext(RankPoints);
+			Add(MakeText(FString::Printf(TEXT("rank  %s"), PuzzleRank::Name(PuzzleRank::RankOf(RankPoints))), false, 34.f, Cyan, 3.f), 10.f);
+			Add(MakeText(ToNext > 0 ? FString::Printf(TEXT("next rank in %d points"), ToNext) : FString(TEXT("highest rank reached")), false, 28.f, Lavender, 3.f), 2.f);
+		}
+		static const TCHAR* const BoardNames[5] = { TEXT("TINY  4x4"), TEXT("SMALL  5x5"), TEXT("MEDIUM  6x6"), TEXT("BIG  7x7"), TEXT("LARGE  8x8") };
+		const AGridManager* Board = GameMode ? GameMode->GridManager.Get() : nullptr;
+		for (int32 Step = 0; Step < 5; ++Step)
+		{
+			const int32 Side = 4 + Step;
+			const int32* Found = Save ? Save->BestByBoard.Find(Side * 10 + Side) : nullptr;
+			const int32 Best = Found ? *Found : 0;
+			const bool bHere = Board && Board->GridWidth == Side && Board->GridHeight == Side;
+			UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
+			Row->AddChildToHorizontalBox(Sized(MakeText(BoardNames[Step], false, 32.f, bHere ? Gold : PaleGold, 3.f), FVector2D(340.f, 44.f)));
+			// Score and medal in one 250-wide column: "99999  Silver" is 13 characters, about 218 at size 28.
+			const FString Medal = PuzzleRank::Medal(Best);
+			UTextBlock* Value = MakeText(Best > 0 ? FString::Printf(TEXT("%d  %s"), Best, *Medal).TrimEnd() : TEXT("not played"), false, 28.f, Best > 0 ? Gold : Lavender, 3.f);
+			Value->SetJustification(ETextJustify::Right);
+			Row->AddChildToHorizontalBox(Sized(Value, FVector2D(250.f, 44.f)));
+			Add(Row, Step == 0 ? 24.f : 6.f);
+		}
+		const int32 Games = Save ? Save->GamesPlayed : 0;
+		const int32 Longest = Save ? Save->LongestRoute : 0;
+		const int32 Routes = Save ? Save->RoutesCleared : 0;
+		Add(MakeText(FString::Printf(TEXT("games finished  %d"), Games), false, 32.f, Lavender, 3.f), 26.f);
+		Add(MakeText(Longest > 0 ? FString::Printf(TEXT("longest route  %d tiles"), Longest) : TEXT("longest route  none yet"), false, 32.f, Lavender, 3.f), 6.f);
+		Add(MakeText(FString::Printf(TEXT("routes cleared  %d"), Routes), false, 32.f, Lavender, 3.f), 6.f);
+		Add(Btn(TEXT("BACK"), FVector2D(380.f, 110.f), Amethyst, Amethyst2, ActOpenCard, static_cast<int32>(SubCardReturn)), 34.f);
+		break;
+	}
+	case EPuzzleCard::About:
+	{
+		Add(MakeText(TEXT("About"), true, 72.f, Gold, 6.f));
+		Add(MakeText(TEXT("Wyrd Hands: Block Puzzle"), false, 34.f, PaleGold, 3.f), 10.f);
+		FString Version;
+		GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), Version, GGameIni);
+		if (Version.IsEmpty())
+		{
+			Version = TEXT("1.0");
+		}
+		Add(MakeText(FString::Printf(TEXT("version  %s"), *Version), false, 28.f, Lavender, 3.f), 4.f);
+		Add(MakeText(TEXT("by Oakwyrd Tales"), false, 30.f, Cyan, 3.f), 4.f);
+		UTextBlock* Body = MakeText(
+			TEXT("Made with Unreal Engine 5.8. The fonts are Cinzel Decorative and Lilita One (SIL Open Font License). ")
+			TEXT("The game's own code and art are CC0; the third-party parts keep their licences, listed in README.md.\n\n")
+			TEXT("Your scores and settings are saved on this device only."), false, 28.f, FLinearColor(0.9f, 0.86f, 1.f), 3.f);
+		Body->SetAutoWrapText(true);
+		Add(Sized(Body, FVector2D(BodyWrapWidth, 0.f)), 24.f);
+		Add(Btn(TEXT("BACK"), FVector2D(380.f, 110.f), Amethyst, Amethyst2, ActOpenCard, static_cast<int32>(SubCardReturn)), 34.f);
+		break;
+	}
+	case EPuzzleCard::Levels:
+	{
+		const int32 Total = GameMode ? FMath::Max(GameMode->GetCampaignStepCount(2), 1) : 12;
+		const int32 Progress = (Save && GameMode) ? FMath::Clamp(Save->PilotProgress, 0, Total) : 0;
+		Add(MakeText(TEXT("Night Walk"), true, 72.f, Gold, 6.f));
+		Add(MakeText(TEXT("the pilot ladder"), false, 30.f, Lavender, 3.f), 6.f);
+		// Rows of 4 buttons of 150 plus 2 x 5 padding = 640, well inside the 830 between the frame lines.
+		// Levels 1-8 are The Threshold, 9-12 The Churchyard, and a 13th (or more) is the boss row, The Gravedigger.
+		const int32 Rows = (Total + 3) / 4;
+		for (int32 Row = 0; Row < Rows; ++Row)
+		{
+			const bool bBossRow = Row == 3;
+			if (Row == 0 || Row == 2 || bBossRow)
+			{
+				// 13 to 15 characters at size 28 are about 230 wide.
+				Add(MakeText(Row == 0 ? TEXT("The Threshold") : (bBossRow ? TEXT("The Gravedigger") : TEXT("The Churchyard")), false, 28.f, bBossRow ? Danger : PaleGold, 3.f), Row == 0 ? 24.f : 22.f);
+			}
+			UHorizontalBox* RowBox = WidgetTree->ConstructWidget<UHorizontalBox>();
+			for (int32 Col = 0; Col < 4; ++Col)
+			{
+				const int32 Level = Row * 4 + Col;
+				if (Level >= Total)
+				{
+					break;
+				}
+				const bool bLocked = Level > Progress;
+				const bool bBeaten = Level < Progress;
+				const bool bBoss = bBossRow;
+				// Beaten: green. The next one: orange. Locked: dim purple and no action. The boss row is ruby instead of orange.
+				const FLinearColor Fill = bBeaten ? Emerald : (bLocked ? Amethyst * 0.3f : (bBoss ? Ruby : Pumpkin * 0.55f));
+				const FLinearColor Fill2 = bBeaten ? Emerald2 : (bLocked ? Amethyst2 * 0.3f : (bBoss ? Ruby2 : Pumpkin2));
+				UWidget* Button = Btn(FString::Printf(TEXT("%d"), Level + 1), FVector2D(150.f, 100.f), Fill, Fill2, ActLevel, bLocked ? -1 : Level);
+				RowBox->AddChildToHorizontalBox(Button)->SetPadding(FMargin(5.f, 0.f));
+			}
+			Add(RowBox, 10.f);
+		}
+		Add(MakeText(FString::Printf(TEXT("%d of %d beaten"), Progress, Total), false, 28.f, Cyan, 3.f), 18.f);
+		Add(Btn(TEXT("BACK"), FVector2D(380.f, 110.f), Amethyst, Amethyst2, ActMenu), 28.f);
 		break;
 	}
 	case EPuzzleCard::PlaySizes:
@@ -889,7 +1007,7 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		};
 		if (Card == EPuzzleCard::ArcadeDone)
 		{
-			Add(MakeText(bTutorial ? TEXT("Tutorial") : TEXT("Arcade"), true, 72.f, Gold, 6.f));
+			Add(MakeText(GameMode && GameMode->GetCampaignKind() == 2 ? TEXT("Night Walk") : (bTutorial ? TEXT("Tutorial") : TEXT("Arcade")), true, 72.f, Gold, 6.f));
 			Add(MakeText(TEXT("COMPLETE"), true, 72.f, Gold, 6.f), -6.f);
 			if (Camp && !Camp->FinaleText.IsEmpty())
 			{
@@ -901,7 +1019,7 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		const FString Title = Challenge ? Challenge->Title : FString();
 		if (Card == EPuzzleCard::ArcadeIntro)
 		{
-			Add(MakeText(FString::Printf(TEXT("%s  %d / %d"), bTutorial ? TEXT("STEP") : TEXT("CHALLENGE"), Index + 1, Count), false, 28.f, Lavender, 3.f));
+			Add(MakeText(FString::Printf(TEXT("%s  %d / %d"), bTutorial ? TEXT("STEP") : (GameMode && GameMode->GetCampaignKind() == 2 ? TEXT("LEVEL") : TEXT("CHALLENGE")), Index + 1, Count), false, 28.f, Lavender, 3.f));
 			Add(MakeText(Title, true, Title.Len() > 14 ? 52.f : 68.f, Gold, 6.f), 6.f);
 			if (Challenge)
 			{
@@ -1183,7 +1301,21 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		}
 		else
 		{
-			Add(MakeText(FString::Printf(TEXT("best  %d"), Save ? Save->BestScore : 0), false, 38.f, PaleGold, 3.f), 4.f);
+			const AGridManager* Board = GameMode ? GameMode->GridManager.Get() : nullptr;
+			const FString BoardName = (Board && !PuzzleDemo::IsDemo() && !GameMode->IsArcade()) ? FString::Printf(TEXT(" on %dx%d"), Board->GridWidth, Board->GridHeight) : FString();
+			Add(MakeText(FString::Printf(TEXT("best%s  %d"), *BoardName, Save ? Save->BestScore : 0), false, 38.f, PaleGold, 3.f), 4.f);
+		}
+		if (GameMode && !PuzzleDemo::IsDemo() && !GameMode->IsArcade() && Save)
+		{
+			const int32 RankNow = PuzzleRank::RankOf(PuzzleRank::Points(Save->RoutesCleared, Save->GamesPlayed));
+			if (GameMode->RankAfterGame > GameMode->RankBeforeGame)
+			{
+				Add(MakeText(FString::Printf(TEXT("RANK UP: %s"), PuzzleRank::Name(GameMode->RankAfterGame)), false, 40.f, Cyan, 4.f), 8.f);
+			}
+			else
+			{
+				Add(MakeText(PuzzleRank::Name(RankNow), false, 32.f, PaleGold, 3.f), 8.f);
+			}
 		}
 		Add(MakeText(bOutOfMoves ? TEXT("out of moves") : TEXT("no room left"), false, 32.f, Lavender, 3.f), 12.f);
 		Add(ButtonRow(Sized(MakeTextButton(TEXT("MENU"), FVector2D(280.f, 124.f), Amethyst, Amethyst2, ActMenu), FVector2D(280.f, 124.f)),
@@ -1273,6 +1405,12 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 	case ActStartDemo: GameMode->StartDemo(); break;
 	case ActArcade:      GameMode->OpenCampaign(Param); break;
 	case ActArcadeStart: GameMode->StartArcade(Param); break;
+	case ActLevel:
+		if (Param >= 0)
+		{
+			GameMode->StartArcade(Param); // the pilot is the active campaign while its card is open
+		}
+		break;
 	case ActArcadeBegin: GameMode->BeginArcadeChallenge(); break;
 	case ActArcadeNext:  GameMode->ArcadeAdvance(); break;
 	case ActArcadeRetry: GameMode->ArcadeRetry(); break;
@@ -1315,7 +1453,19 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 		break;
 	case ActHoly:    GameMode->RequestRelic(ERelic::HolyLight); break;
 	case ActReroll:  GameMode->RequestRelic(ERelic::Reroll); break;
-	case ActHowTo:   ShowTutorial(); break;
+	case ActHowTo:
+		bTutorialFromPause = CurrentCard == EPuzzleCard::Pause;
+		ShowTutorial();
+		break;
+	case ActOpenCard: ShowCard(static_cast<EPuzzleCard>(Param)); break;
+	case ActStats:
+		SubCardReturn = CurrentCard;
+		ShowCard(EPuzzleCard::Stats);
+		break;
+	case ActAbout:
+		SubCardReturn = CurrentCard;
+		ShowCard(EPuzzleCard::About);
+		break;
 	case ActPacket:  GameMode->OpenPacket(); break;
 	case ActTreat:   GameMode->ChooseTreat(); break;
 	case ActTrick:   GameMode->ChooseTrick(); break;
@@ -1326,7 +1476,15 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 	case ActTutorial:
 		if (Param < 0)
 		{
-			GameMode->ShowMenu();
+			if (bTutorialFromPause)
+			{
+				bTutorialFromPause = false;
+				ShowCard(EPuzzleCard::Pause); // the run is still there
+			}
+			else
+			{
+				GameMode->ShowMenu();
+			}
 		}
 		else
 		{

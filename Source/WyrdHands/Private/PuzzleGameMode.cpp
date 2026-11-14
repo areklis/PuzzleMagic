@@ -1,4 +1,5 @@
 #include "PuzzleGameMode.h"
+#include "PuzzleRank.h"
 #include "GridManager.h"
 #include "PuzzleManager.h"
 #include "PuzzleCameraPawn.h"
@@ -451,6 +452,7 @@ void APuzzleGameMode::StartPlay()
 		else if (SaveGame)
 		{
 			GridManager->SetGridSize(SaveGame->CourseWidth, SaveGame->CourseHeight);
+			SyncBestToCourse();
 		}
 		if (PuzzleDemo::IsCapTest())
 		{
@@ -667,6 +669,24 @@ void APuzzleGameMode::StartPlay()
 			}
 			SaveGame->bSeenTutorial = true;
 			SaveGame->Save();
+		}
+		// Dev: -uicard=game,pause opens those cards in turn once the menu is up (screenshots of the cards without clicks).
+		FString CardList;
+		if (FParse::Value(CommandLine, TEXT("uicard="), CardList))
+		{
+			TArray<FString> Cards;
+			CardList.ParseIntoArray(Cards, TEXT(","));
+			for (const FString& Name : Cards)
+			{
+				if (Name == TEXT("pause"))
+				{
+					Later(0.3f, [this]() { OpenPauseMenu(); });
+				}
+				else
+				{
+					PuzzleUiCard(Name, 0, 0, 0);
+				}
+			}
 		}
 	}
 }
@@ -1040,6 +1060,7 @@ void APuzzleGameMode::SetCourse(int32 Width, int32 Height)
 		SaveGame->CourseHeight = GridManager->GridHeight;
 		SaveGame->Save();
 	}
+	SyncBestToCourse();
 	ReframeCamera();
 	// A fresh, empty board of the new size sits behind the menu.
 	StartRound();
@@ -1107,6 +1128,20 @@ void APuzzleGameMode::HandlePiecePlaced()
 		PlaySfxAt(PlaceSound, GridManager ? GridManager->GetLastPlaceCentroid() : FVector::ZeroVector);
 		Shake(1.5f);
 	});
+}
+
+void APuzzleGameMode::SyncBestToCourse()
+{
+	if (PuzzleDemo::IsDemo() || !SaveGame || !GridManager)
+	{
+		return;
+	}
+	const int32 Key = GridManager->GridWidth * 10 + GridManager->GridHeight;
+	if (SaveGame->BestByBoard.Num() == 0 && SaveGame->BestScore > 0)
+	{
+		SaveGame->BestByBoard.Add(Key, SaveGame->BestScore); // an older save: its one best goes to the board in use
+	}
+	SaveGame->BestScore = SaveGame->BestByBoard.FindRef(Key);
 }
 
 void APuzzleGameMode::SyncDemoBest()
@@ -1503,6 +1538,15 @@ void APuzzleGameMode::CheckDemoCap()
 
 void APuzzleGameMode::HandleCleared(const FPuzzleClearEvent& Event)
 {
+	if (SaveGame && !PuzzleDemo::IsDemo() && !bArcade && !bAutoPlayEnabled && !Event.bHolyLight)
+	{
+		// The Stats card (saved with the next game over).
+		SaveGame->RoutesCleared += Event.Result.Lines;
+		for (const FRouteInfo& Route : Event.Result.Routes)
+		{
+			SaveGame->LongestRoute = FMath::Max(SaveGame->LongestRoute, Route.Cells.Num());
+		}
+	}
 	CheckArcadeWin();
 	CheckDemoCap();
 	const float Delay = Event.bHolyLight ? 0.1f : AGridManager::ArriveDuration + 0.1f;
@@ -1600,12 +1644,37 @@ void APuzzleGameMode::HandleFinished()
 
 	bLastNewBest = false;
 	// The demo bot's results never touch the player's progress.
-	if (SaveGame && !bArcade && !bAutoPlayEnabled && PuzzleManager && PuzzleManager->Score > SaveGame->BestScore)
+	if (SaveGame && !bArcade && !bAutoPlayEnabled && PuzzleManager)
 	{
-		SaveGame->BestScore = PuzzleManager->Score;
-		SyncDemoBest();
-		bLastNewBest = true;
-		SaveGame->Save();
+		bool bChanged = false;
+		if (!PuzzleDemo::IsDemo())
+		{
+			// RoutesCleared already holds this game's routes, GamesPlayed does not yet: take them out to get the rank the game started at.
+			const int32 Before = PuzzleRank::Points(SaveGame->RoutesCleared - PuzzleManager->RoutesCleared, SaveGame->GamesPlayed);
+			++SaveGame->GamesPlayed;
+			RankBeforeGame = PuzzleRank::RankOf(Before);
+			RankAfterGame = PuzzleRank::RankOf(PuzzleRank::Points(SaveGame->RoutesCleared, SaveGame->GamesPlayed));
+			if (RankAfterGame >= PuzzleRank::HalloweenRank)
+			{
+				SaveGame->bHalloweenUnlocked = true; // the rank opens the look, besides the five event days
+			}
+			bChanged = true;
+		}
+		if (PuzzleManager->Score > SaveGame->BestScore)
+		{
+			SaveGame->BestScore = PuzzleManager->Score;
+			if (!PuzzleDemo::IsDemo() && GridManager)
+			{
+				SaveGame->BestByBoard.Add(GridManager->GridWidth * 10 + GridManager->GridHeight, PuzzleManager->Score);
+			}
+			SyncDemoBest();
+			bLastNewBest = true;
+			bChanged = true;
+		}
+		if (bChanged)
+		{
+			SaveGame->Save();
+		}
 	}
 
 	Later(AGridManager::ArriveDuration + 0.35f, [this]()

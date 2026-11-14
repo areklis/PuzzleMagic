@@ -92,9 +92,33 @@ public:
 	UPROPERTY()
 	int32 TutorialProgress = 0;
 
+	// The pilot ladder (Night Walk, 12 levels): levels beaten in a row, and the switch that shows it (PuzzlePilot 0|1, or -pilot).
+	UPROPERTY()
+	int32 PilotProgress = 0;
+
+	UPROPERTY()
+	bool bPilotLadder = false;
+
 	// The "How to play" pages open by themselves on the very first launch only.
 	UPROPERTY()
 	bool bSeenTutorial = false;
+
+	// The best score of each board (key = width * 10 + height, so 66 is 6x6). BestScore above always holds the best of the
+	// board in play, so everything that reads it shows that board's record. A save made before this existed has one shared
+	// BestScore: it is handed to the board that was selected when the game first loaded it.
+	UPROPERTY()
+	TMap<int32, int32> BestByBoard;
+
+	// The Stats card: finished games, the longest route (tiles) and all routes cleared, over PLAY games (not the bot, the
+	// campaigns or the demo).
+	UPROPERTY()
+	int32 GamesPlayed = 0;
+
+	UPROPERTY()
+	int32 LongestRoute = 0;
+
+	UPROPERTY()
+	int32 RoutesCleared = 0;
 
 
 	static UPuzzleSaveGame* LoadOrCreate();

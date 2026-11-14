@@ -124,6 +124,8 @@ public:
 	void DevSetEventDays(int32 Count);
 	// Copies BestScore into the saved best of the demo mode being played (each mode keeps its own).
 	void SyncDemoBest();
+	// Points BestScore at the record of the board now selected (PLAY keeps one record per board size).
+	void SyncBestToCourse();
 
 	UFUNCTION(BlueprintCallable, Category = "Puzzle")
 	void Retry();
@@ -144,8 +146,9 @@ public:
 	void SetOptions(bool bRelics, bool bBonusTiles);
 
 	// --- Campaigns: the arcade (challenges of escalating difficulty) and the tutorial (a step-by-step lesson), read from
-	// arcade.json and tutorial.json (see FArcadeCampaign). Kind 0 is the arcade, 1 the tutorial. A "challenge" below is a step. ---
+	// arcade.json and tutorial.json (see FArcadeCampaign). Kind 0 is the arcade, 1 the tutorial, 2 the pilot ladder (pilot.json, behind a switch). A "challenge" below is a step. ---
 	bool HasCampaign(int32 Kind) const;
+	int32 GetCampaignStepCount(int32 Kind) const { return (Kind >= 0 && Kind < 3 && Campaigns[Kind].IsValid()) ? Campaigns[Kind]->Challenges.Num() : 0; }
 	bool IsArcade() const { return bArcade; } // inside a campaign
 	int32 GetCampaignKind() const { return ActiveKind; }
 	EArcadeState GetArcadeState() const { return ArcadeState; }
@@ -171,6 +174,11 @@ public:
 	// gameover, game, howto (A = page), arcademenu (A = campaign 0 arcade / 1 tutorial), arcadeintro (A = campaign,
 	// B = step), arcadebegin, arcadewin, arcadefail, arcadetime, arcadedone (A = campaign). Nonce only makes each command text new, since the debug hook
 	// runs a command once per distinct text.
+	// Dev/pilot switch: PuzzlePilot 1 shows the NIGHT WALK pilot ladder (campaign 2) in the full-game menu, 0 hides it. Saved. -pilot does the same for one launch.
+	UFUNCTION(Exec)
+	void PuzzlePilot(int32 On);
+	bool IsPilotLadder() const;
+
 	UFUNCTION(Exec)
 	void PuzzleUiCard(const FString& What, int32 A = 0, int32 B = 0, int32 Nonce = 0);
 
@@ -188,6 +196,9 @@ public:
 
 	// Result of the last finished round, for the end card.
 	bool bLastNewBest = false;
+	// Rank index before and after the last finished round (full game), for the RANK UP line.
+	int32 RankBeforeGame = 0;
+	int32 RankAfterGame = 0;
 
 	// --- Auto-play / demo mode: the bot plays itself on a fixed cadence ---
 	UFUNCTION(BlueprintCallable, Category = "Puzzle|AI")
@@ -322,7 +333,7 @@ protected:
 	void CheckDemoCap();
 	void FailArcade(const FString& Reason);
 
-	TSharedPtr<FArcadeCampaign> Campaigns[2];
+	TSharedPtr<FArcadeCampaign> Campaigns[3];
 	int32 ActiveKind = 0;
 	bool bArcade = false;
 	int32 ArcadeIndex = 0;

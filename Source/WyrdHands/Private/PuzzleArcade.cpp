@@ -17,7 +17,7 @@
 
 namespace
 {
-	const TCHAR* KindFileName[2] = { TEXT("arcade"), TEXT("tutorial") };
+	const TCHAR* KindFileName[3] = { TEXT("arcade"), TEXT("tutorial"), TEXT("pilot") };
 }
 
 void APuzzleGameMode::PuzzleLang(const FString& Language)
@@ -31,7 +31,7 @@ void APuzzleGameMode::PuzzleLang(const FString& Language)
 
 void APuzzleGameMode::LoadCampaign()
 {
-	for (int32 Kind = 0; Kind < 2; ++Kind)
+	for (int32 Kind = 0; Kind < 3; ++Kind)
 	{
 		if (!Campaigns[Kind].IsValid())
 		{
@@ -50,7 +50,7 @@ void APuzzleGameMode::LoadCampaign()
 
 bool APuzzleGameMode::HasCampaign(int32 Kind) const
 {
-	return Kind >= 0 && Kind < 2 && Campaigns[Kind].IsValid() && Campaigns[Kind]->Challenges.Num() > 0;
+	return Kind >= 0 && Kind < 3 && Campaigns[Kind].IsValid() && Campaigns[Kind]->Challenges.Num() > 0;
 }
 
 int32 APuzzleGameMode::GetArcadeCount() const
@@ -71,7 +71,22 @@ int32 APuzzleGameMode::GetArcadeProgress() const
 	{
 		return 0;
 	}
-	return FMath::Clamp(ActiveKind == 0 ? SaveGame->ArcadeProgress : SaveGame->TutorialProgress, 0, GetArcadeCount());
+	return FMath::Clamp(ActiveKind == 0 ? SaveGame->ArcadeProgress : (ActiveKind == 2 ? SaveGame->PilotProgress : SaveGame->TutorialProgress), 0, GetArcadeCount());
+}
+
+bool APuzzleGameMode::IsPilotLadder() const
+{
+	return FParse::Param(FCommandLine::Get(), TEXT("pilot")) || (SaveGame && SaveGame->bPilotLadder);
+}
+
+void APuzzleGameMode::PuzzlePilot(int32 On)
+{
+	if (SaveGame)
+	{
+		SaveGame->bPilotLadder = On != 0;
+		SaveGame->Save();
+	}
+	ShowMenu(); // the menu is built again with or without the button
 }
 
 void APuzzleGameMode::OpenCampaign(int32 Kind)
@@ -81,6 +96,15 @@ void APuzzleGameMode::OpenCampaign(int32 Kind)
 		return;
 	}
 	ActiveKind = Kind;
+	if (Kind == 2)
+	{
+		// The pilot picks its level on a card of its own instead of continue / start over.
+		if (UPuzzleHUDWidget* UI = GetUI())
+		{
+			UI->ShowCard(EPuzzleCard::Levels);
+		}
+		return;
+	}
 	// With nothing beaten yet it goes straight to the first step; otherwise it offers to continue.
 	if (GetArcadeProgress() == 0)
 	{
@@ -254,7 +278,7 @@ void APuzzleGameMode::CheckArcadeWin()
 	}
 	if (SaveGame)
 	{
-		int32& Progress = ActiveKind == 0 ? SaveGame->ArcadeProgress : SaveGame->TutorialProgress;
+		int32& Progress = ActiveKind == 0 ? SaveGame->ArcadeProgress : (ActiveKind == 2 ? SaveGame->PilotProgress : SaveGame->TutorialProgress);
 		if (Progress < ArcadeIndex + 1)
 		{
 			Progress = ArcadeIndex + 1;
@@ -345,6 +369,9 @@ void APuzzleGameMode::PuzzleUiCard(const FString& What, int32 A, int32 B, int32 
 	else if (What == TEXT("playsizes")) { UI->ShowCard(EPuzzleCard::PlaySizes); }
 	else if (What == TEXT("options"))   { UI->ShowCard(EPuzzleCard::Options); }
 	else if (What == TEXT("pause"))     { UI->ShowCard(EPuzzleCard::Pause); }
+	else if (What == TEXT("stats"))     { UI->ShowCard(EPuzzleCard::Stats); }
+	else if (What == TEXT("about"))     { UI->ShowCard(EPuzzleCard::About); }
+	else if (What == TEXT("levels"))    { ActiveKind = 2; UI->ShowCard(EPuzzleCard::Levels); } // dev: works without the pilot switch
 	else if (What == TEXT("theme"))     { SetTheme(PuzzleStyle::NextTheme(GetTheme())); } // what the options button does: next theme, saved, map reloaded
 	else if (What == TEXT("demo"))      { StartDemoGame(A); } // what the menu's DEMO 1 / DEMO 2 buttons do: PuzzleUiCard demo 1|2
 	else if (What == TEXT("riddle"))    // dev: 8 s later (the run has started) the Halloween event's riddle card opens; A = the answer to pick (0-3), anything else = none
