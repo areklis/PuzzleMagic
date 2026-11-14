@@ -3,7 +3,7 @@
 Two people, three platform branches. Read this once; the pull request template repeats the checklist.
 
 ## Branches
-- `windows-main`, `linux-main`, `android-main` are the release lines. Each is protected: changes arrive by pull request with one approval, and force-push and deletion are blocked.
+- `windows-main`, `linux-main`, `android-main` are the release lines. Each is protected: changes arrive by pull request (a review is requested but no approval is required to merge), and force-push and deletion are blocked.
 - `main` is frozen (read-only archive of the old history). Never push or open a pull request against it.
 - Make a topic branch from the platform branch you are changing, named with its Jira key: `WHANDROID-7-short-name` (or `yourname/WHANDROID-7-short-name`).
 - **Commit to the right platform.** A change only one platform needs goes to that platform's branch only. A change to shared code (anything under `Source/`, `Content/`, `Config/` that every platform uses) must land on all three branches: open one pull request per platform branch, with the same commits. Do not mix platform-only and shared changes in one commit.
