@@ -141,7 +141,8 @@ private:
 		ActBuyTreat, // Param = offer index
 		ActAnswer,   // Param = the position of the answer picked (0-3)
 		ActRiddleDone,
-		ActEventStart, // the Trick or Treat button of the menu
+		ActEventStart, // the Trick or Treat button of the menu (no longer shown)
+		ActRiddleStart, // the RIDDLE button of the menu
 		ActPlaySize,   // Param = the board's side (4 to 8)
 		ActOpenCard,   // Param = the EPuzzleCard to show (the BACK buttons of Stats and About)
 		ActStats,      // opens Stats and remembers the card it came from

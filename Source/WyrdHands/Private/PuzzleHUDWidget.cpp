@@ -692,10 +692,9 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			Add(Btn(TEXT("EXIT"), FVector2D(520.f, 100.f), Ruby, Ruby2, ActExit), 14.f);
 			break;
 		}
-		if (!PuzzleDemo::IsDemo() && UHalloweenEvent::IsActiveToday())
+		if (!PuzzleDemo::IsDemo())
 		{
-			// The seasonal event (Halloween until the end of November 2026): its button exists only while it runs.
-			Add(Btn(TEXT("TRICK OR TREAT"), FVector2D(560.f, 120.f), Pumpkin * 0.55f, Pumpkin2, ActEventStart), 24.f);
+			Add(Btn(TEXT("RIDDLE"), FVector2D(560.f, 120.f), Amethyst, Amethyst2, ActRiddleStart), 24.f);
 		}
 		Add(Btn(TEXT("PLAY"), FVector2D(560.f, 136.f), Emerald, Emerald2, ActPlay), 24.f);
 		const int32 Best = Save ? Save->BestScore : 0;
@@ -1437,6 +1436,9 @@ void UPuzzleHUDWidget::HandleAction(int32 Action, int32 Param)
 	case ActEventStart:
 		GameMode->StartEventFromMenu();
 		break;
+	case ActRiddleStart:
+		GameMode->StartRiddleFromMenu();
+		break;
 	case ActToggleScreen:
 		GameMode->SetFullscreen(!GameMode->IsFullscreen());
 		RefreshCard();
@@ -1513,11 +1515,11 @@ void UPuzzleHUDWidget::BuildTutorialPage()
 	  { { IconLine, Cyan, TEXT("ROUTE") } },
 	  PuzzleLocale::Text(TEXT("howto.rite"), TEXT("Drag a piece onto the board. Pieces cannot be turned: their hands come set. Build a ROUTE: a chain of tiles, each hand pointing at the next. It must START on a tile at the edge pointing straight away from that side, and END on a tile at an edge pointing straight out of it, on the far side or a neighbouring one.\n\n")
 	  TEXT("The whole chain breaks apart. A chain that leaves through the side it started from is a closed CIRCUIT: it scores nothing and costs one step of your combo.\n\n")
-	  TEXT("The rite ends when no piece fits. The fourth slot is HOLD: park a piece there for later.")) });
+	  TEXT("The rite ends when no piece fits. The fourth slot is HOLD: park a piece there for later.\n\nThe MUTE button on the play screen silences the sound; UNMUTE brings it back.")) });
 	if (UPuzzleManager::bMoveBudgetEnabled)
 	{
 		Pages.Last().Body = PuzzleLocale::Text(TEXT("howto.rite.moves"), TEXT("Drag a piece from the tray onto the board. Fill a whole ROW or COLUMN and it breaks apart.\n\n")
-			TEXT("Every piece costs a move; clears win moves back. The rite ends when the moves run out, or when no piece can fit. The fourth tray slot is HOLD: park a piece there for later."));
+			TEXT("Every piece costs a move; clears win moves back. The rite ends when the moves run out, or when no piece can fit. The fourth tray slot is HOLD: park a piece there for later.\n\nThe MUTE button on the play screen silences the sound; UNMUTE brings it back."));
 	}
 	// The numbers come from the rules, so the pages cannot drift from them again (they once said 1000 and 10000).
 	const FString PointsBody = FString::Printf(
@@ -1530,10 +1532,6 @@ void UPuzzleHUDWidget::BuildTutorialPage()
 		UPuzzleManager::BasicBonusEvery, UPuzzleManager::PairBonusEvery, UPuzzleManager::MaxBasicBonusTiles,
 		UPuzzleManager::MaxDirectionalBonusTiles, UPuzzleManager::MaxDirectionalBonusTiles, UPuzzleManager::BasicBonusPoints,
 		UPuzzleManager::DirectionalBonusPoints, UPuzzleManager::BonusChainTilePoints, UPuzzleManager::LinkedBonusPoints);
-	const FString RiddleBody = FString::Printf(
-		TEXT("RIDDLE asks a question on dark folklore, Halloween or Mardi Gras, with four answers to choose from.\n\n")
-		TEXT("Answer right for +%d luck. A wrong answer costs nothing: you are told the tale either way. No riddle comes back until you have heard them all."),
-		UTrickOrTreat::RiddleLuck);
 	if (!UPuzzleManager::bMoveBudgetEnabled)
 	{
 		Pages.Add({ TEXT("Points"), { { IconStar, PaleGold, TEXT("SCORE") } }, *PointsBody });
@@ -1583,10 +1581,11 @@ void UPuzzleHUDWidget::BuildTutorialPage()
 		  TEXT("Every 300 points someone knocks: a TRICK OR TREAT packet appears by your relics. Tap it, and pick TREAT, TRICK or RIDDLE.\n\n")
 		  TEXT("TREAT: buy a single treat (Lucky Candle, Sugar Skull, Holy Light) or a Halloween bundle (Witch's Brew, Pumpkin Patch, Haunted Hoard).\n")
 		  TEXT("TRICK: spin the wheel for free. Half its fortunes help (luck, a reroll, a double clear, a pumpkin), half hurt (lost luck, a stray tile, a half clear, a broken combo).") });
-		Pages.Add({ TEXT("Riddles"),
-		  { { IconMoon, PaleGold, TEXT("RIDDLE") } },
-		  *RiddleBody });
 	}
+	// RIDDLE on the main menu: always there, a standalone quiz with no luck or rewards.
+	Pages.Add({ TEXT("Riddles"),
+	  { { IconMoon, PaleGold, TEXT("RIDDLE") } },
+	  PuzzleLocale::Text(TEXT("howto.riddles"), TEXT("The RIDDLE button on the main menu asks one question on dark folklore, Halloween or Mardi Gras, with four answers.\n\nTap an answer: you see if it was right or wrong, then you learn the tale behind it. There is no timer and nothing is won or lost. Tap CONTINUE for the menu. Every riddle comes only once, until you have heard them all.")) });
 	TutorialPage = FMath::Clamp(TutorialPage, 0, Pages.Num() - 1);
 	const FPage& Page = Pages[TutorialPage];
 	const bool bLast = TutorialPage == Pages.Num() - 1;

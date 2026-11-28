@@ -98,12 +98,15 @@ public:
 	TObjectPtr<UHalloweenEvent> HalloweenEvent;
 	// True from StartEventRun until the player is back at the menu.
 	bool bEventRun = false;
+	bool bRiddleStandalone = false; // the riddle card was opened from the menu, not from an event run
 	void StartEventRun();
 	// The riddle card is open (play paused): the player picks an answer, then CONTINUE.
 	void AnswerRiddle(int32 Position);
 	void FinishRiddle();
 	// Dev (PuzzleUiCard riddle): opens a riddle at once, wherever the score is.
 	void OpenRiddleNow();
+	// The RIDDLE button of the main menu: a standalone riddle quiz (no run, no event, no date gate). CONTINUE returns to the menu.
+	void StartRiddleFromMenu();
 
 	// The 8 spots on the floor (cauldrons for treats, pumpkins for tricks) and the candles above the play area.
 	UPROPERTY()

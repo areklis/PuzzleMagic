@@ -125,6 +125,19 @@ namespace
 	bool GPendingEventRun = false;
 }
 
+// Mutes at the audio-device level as well as the global multiplier, so every sound (music, effects, ones spawned later) is silent.
+static void ApplyMuteToEngine(bool bMute)
+{
+	FApp::SetVolumeMultiplier(bMute ? 0.f : 1.f);
+	if (GEngine)
+	{
+		if (FAudioDeviceHandle MainDevice = GEngine->GetMainAudioDevice())
+		{
+			MainDevice->SetTransientPrimaryVolume(bMute ? 0.f : 1.f);
+		}
+	}
+}
+
 void APuzzleGameMode::StartAudioRecording(float Seconds)
 {
 	// The engine mutes an unfocused window (UnfocusedVolumeMultiplier = 0), which would silence the capture.
@@ -251,6 +264,10 @@ void APuzzleGameMode::InitGame(const FString& MapName, const FString& Options, F
 	// The engine mutes a window that has lost focus (UnfocusedVolumeMultiplier = 0 by default). The game keeps its sound: someone
 	// streaming it has another window in front.
 	FApp::SetUnfocusedVolumeMultiplier(1.f);
+	if (FParse::Param(FCommandLine::Get(), TEXT("unfocusedaudio")))
+	{
+		FApp::SetUnfocusedVolumeMultiplier(1.f);
+	}
 	// Before the camera pawn and the scenery are made: they choose their effects by this.
 	if (UPuzzleSaveGame* Early = UPuzzleSaveGame::LoadOrCreate())
 	{
@@ -407,8 +424,9 @@ void APuzzleGameMode::StartPlay()
 	{
 		MusicVolume = SaveGame->MusicVolume;
 		SfxVolume = SaveGame->SfxVolume;
-		bMuted = SaveGame->bMuted;
-		FApp::SetVolumeMultiplier(bMuted ? 0.f : 1.f);
+		bMuted = SaveGame->bMuted || FParse::Param(FCommandLine::Get(), TEXT("startmuted"));
+		ApplyMuteToEngine(bMuted);
+		UE_LOG(LogTemp, Display, TEXT("Audio: muted=%d music=%.2f sfx=%.2f"), bMuted ? 1 : 0, MusicVolume, SfxVolume);
 #if PLATFORM_ANDROID || PLATFORM_IOS
 		ApplyOrientation();
 #endif
@@ -821,7 +839,7 @@ void APuzzleGameMode::SetMuted(bool bMute)
 {
 	bMuted = bMute;
 	// The engine's global volume multiplier scales every sound the audio device plays, whatever started it.
-	FApp::SetVolumeMultiplier(bMuted ? 0.f : 1.f);
+	ApplyMuteToEngine(bMuted);
 	if (SaveGame)
 	{
 		SaveGame->bMuted = bMuted;
@@ -1306,6 +1324,26 @@ void APuzzleGameMode::OpenRiddle()
 	}
 }
 
+void APuzzleGameMode::StartRiddleFromMenu()
+{
+	if (PuzzleDemo::IsDemo() || !HalloweenEvent || bPacketOpen)
+	{
+		return;
+	}
+	bRiddleStandalone = true;
+	bPacketOpen = true;
+	HalloweenEvent->StartRiddle(SaveGame ? SaveGame->SeenRiddles : BotSeenRiddles);
+	if (SaveGame)
+	{
+		SaveGame->Save();
+	}
+	PlaySfx(RelicSound, 0.8f, 0.9f);
+	if (UPuzzleHUDWidget* UI = GetUI())
+	{
+		UI->ShowCard(EPuzzleCard::Riddle);
+	}
+}
+
 void APuzzleGameMode::OpenRiddleNow()
 {
 	if (!bEventRun)
@@ -1334,6 +1372,15 @@ void APuzzleGameMode::FinishRiddle()
 {
 	if (!bPacketOpen || !HalloweenEvent)
 	{
+		return;
+	}
+	if (bRiddleStandalone)
+	{
+		// Standalone quiz: no luck, spots or event end; back to the main menu.
+		HalloweenEvent->FinishRiddle();
+		bRiddleStandalone = false;
+		bPacketOpen = false;
+		ShowMenu();
 		return;
 	}
 	const bool bRight = HalloweenEvent->WasLastRight();

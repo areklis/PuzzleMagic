@@ -33,10 +33,10 @@ public:
 	TArray<int32> EventSuccessDays;
 
 	UPROPERTY()
-	uint8 ThemeMode = 0;
+	uint8 ThemeMode = 2;   // Halloween is the permanent default look (the event window still drives AUTO)
 
 	UPROPERTY()
-	bool bHalloweenUnlocked = false;
+	bool bHalloweenUnlocked = true;
 
 	// The demo build keeps a best score for each of its two modes (BestScore is the one of the mode being played).
 	UPROPERTY()
@@ -53,7 +53,7 @@ public:
 	int32 CourseHeight = 8;
 
 	UPROPERTY()
-	bool bOptionRelics = false;
+	bool bOptionRelics = true;
 
 	UPROPERTY()
 	bool bOptionBonusTiles = false;
@@ -120,6 +120,10 @@ public:
 	UPROPERTY()
 	int32 RoutesCleared = 0;
 
+
+	// Set once the release defaults (relics on, Halloween theme) have been applied to this save; an older save without it gets them once.
+	UPROPERTY()
+	bool bDefaultsV2Applied = false;
 
 	static UPuzzleSaveGame* LoadOrCreate();
 	void Save();

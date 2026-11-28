@@ -293,37 +293,41 @@ void APuzzleGameMode::BuildLessons()
 
 	// 10. The Trick-or-Treat packet: the treat shop, a riddle, the wheel.
 	Lesson10Step = LessonSteps.Num();
-	Step([=, this]() {
-		Reset();
-		Tray({ Row(C::Purple, 2, D::Right) });
-		if (TrickOrTreat)
-		{
-			TrickOrTreat->ForceArrival();
-		}
-		if (UPuzzleHUDWidget* UI = GetUI())
-		{
-			UI->ShowPacketArrived();
-		}
-		Caption(10, TEXT("Trick or Treat"), TEXT("Every 300 points someone knocks at the door. Open the packet and pick one of three doors."));
-		return 4.f; });
-	Step([=, this]() { OpenPacket(); return 4.5f; });
-	Step([=, this]() {
-		ChooseTreat();
-		Caption(10, TEXT("Treat"), TEXT("TREAT: buy a single treat or a Halloween bundle: luck, a tile, a relic. This is a test store: no money is taken."));
-		return 5.5f; });
-	Step([=, this]() {
-		OpenPacket();
-		Caption(10, TEXT("Riddle"), TEXT("RIDDLE: answer a question on dark folklore, Halloween or Mardi Gras. Right: +20 luck. Wrong: you only hear the tale."));
-		return 3.f; });
-	Step([=, this]() {
-		if (TrickOrTreat)
-		{
-			TrickOrTreat->ForceArrival();
-		}
-		OpenPacket();
-		Caption(10, TEXT("Trick"), TEXT("TRICK: spin the wheel of fortunes for free. Half of them help you, half of them hurt."));
-		return 3.5f; });
-	Step([=, this]() { ChooseTrick(); return 7.5f; });
+	// Trick or Treat packets exist only where UTrickOrTreat::IsEnabled() (not in Shipping): there lesson 10 is just the closing "Your turn" caption.
+	if (UTrickOrTreat::IsEnabled())
+	{
+		Step([=, this]() {
+			Reset();
+			Tray({ Row(C::Purple, 2, D::Right) });
+			if (TrickOrTreat)
+			{
+				TrickOrTreat->ForceArrival();
+			}
+			if (UPuzzleHUDWidget* UI = GetUI())
+			{
+				UI->ShowPacketArrived();
+			}
+			Caption(10, TEXT("Trick or Treat"), TEXT("Every 300 points someone knocks at the door. Open the packet and pick one of three doors."));
+			return 4.f; });
+		Step([=, this]() { OpenPacket(); return 4.5f; });
+		Step([=, this]() {
+			ChooseTreat();
+			Caption(10, TEXT("Treat"), TEXT("TREAT: buy a single treat or a Halloween bundle: luck, a tile, a relic. This is a test store: no money is taken."));
+			return 5.5f; });
+		Step([=, this]() {
+			OpenPacket();
+			Caption(10, TEXT("Riddle"), TEXT("RIDDLE: answer a question on dark folklore, Halloween or Mardi Gras. Right: +20 luck. Wrong: you only hear the tale."));
+			return 3.f; });
+		Step([=, this]() {
+			if (TrickOrTreat)
+			{
+				TrickOrTreat->ForceArrival();
+			}
+			OpenPacket();
+			Caption(10, TEXT("Trick"), TEXT("TRICK: spin the wheel of fortunes for free. Half of them help you, half of them hurt."));
+			return 3.5f; });
+		Step([=, this]() { ChooseTrick(); return 7.5f; });
+	}
 
 	// The end: a fresh board.
 	Step([=, this]() {
