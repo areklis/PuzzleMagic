@@ -605,7 +605,7 @@ FLAG_ARG = {"grid": "=WxH", "tutorialpage": "=N", "dread": "=X", "recordaudio": 
 SCRIPTS = [
     ("build_classic_route_tiles.py", "Unreal editor Python", "M_TileRouteClassic: the Classic look's tile material with a triangle on every tile (the Route puzzle MVP's version of build_route_tiles.py)."),
     ("build_classic_bonus_tiles.py", "Unreal editor Python", "M_TileBonusClassic: the plain bonus tiles of the Classic and Desk themes (diamond outgoing, fisheye incoming, plain basic)."),
-    ("build_desk_materials.py", "Unreal editor Python", "M_DeskWood (plank wood from the world position) and M_DeskProp (plain lit colour) for the Desk theme's scenery."),
+    ("build_desk_materials.py", "Unreal editor Python", "M_DeskWood (a dark wood picture (Poly Haven, CC0) mirrored over the desk from the world position) and M_DeskProp (plain lit colour) for the Desk theme's scenery."),
     ("build_packages.ps1", "PowerShell", "Compiles the editor target and builds the Windows and Android test packages (finds the engine, retries a failed cook, zips Windows)."),
     ("brand_exe.py", "Python", "Stamps the real name, company, copyright and icon into a Windows exe (the engine labels every game exe UnrealGame / Epic Games); used for the demo."),
     ("build_bonus_icons.py", "Unreal editor Python", "M_UIBonusIcon: a UI material that draws the three plain-tile bonus symbols (basic, outgoing diamond, incoming fisheye) for the help pages, so they match the tiles."),
