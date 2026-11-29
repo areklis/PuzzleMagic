@@ -688,14 +688,16 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 			{
 				Add(Btn(TEXT("TUTORIAL"), FVector2D(520.f, 100.f), Emerald, Emerald2, ActArcade, 1), 22.f);
 			}
-			Add(Btn(TEXT("PLAY OPTIONS"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActOptions), 14.f);
+			Add(Btn(TEXT("OPTIONS"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActOptions), 14.f);
 			Add(Btn(TEXT("EXIT"), FVector2D(520.f, 100.f), Ruby, Ruby2, ActExit), 14.f);
 			break;
 		}
-		if (!PuzzleDemo::IsDemo())
-		{
-			Add(Btn(TEXT("RIDDLE"), FVector2D(560.f, 120.f), Amethyst, Amethyst2, ActRiddleStart), 24.f);
-		}
+		// The standalone riddle quiz button is hidden in every build (it was a test button; the riddles now come up in Expanded play).
+		// The quiz itself (StartRiddleFromMenu, ActRiddleStart) stays in the code.
+		// if (!PuzzleDemo::IsDemo())
+		// {
+		// 	Add(Btn(TEXT("RIDDLE"), FVector2D(560.f, 120.f), Amethyst, Amethyst2, ActRiddleStart), 24.f);
+		// }
 		Add(Btn(TEXT("PLAY"), FVector2D(560.f, 136.f), Emerald, Emerald2, ActPlay), 24.f);
 		const int32 Best = Save ? Save->BestScore : 0;
 		Add(MakeText(Best > 0 ? FString::Printf(TEXT("best  %d"), Best) : TEXT("no best yet"), false, 30.f, PaleGold, 3.f), 2.f);
@@ -723,9 +725,11 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		{
 			Add(Btn(TEXT("SELECT COURSE"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActCourses), NextTop);
 		}
-		Add(Btn(TEXT("PLAY OPTIONS"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActOptions), 14.f);
+		Add(Btn(TEXT("OPTIONS"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActOptions), 14.f);
 		Add(Btn(TEXT("DEMO"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActStartDemo), 14.f);
-		Add(Btn(TEXT("HOW TO PLAY"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActHowTo), 14.f);
+		// HOW TO PLAY is retired: the tutorial replaced the instruction pages. The pages (ShowTutorial / BuildTutorialPage) stay in the
+		// code, unreachable, until they are deleted for good.
+		// Add(Btn(TEXT("HOW TO PLAY"), FVector2D(520.f, 100.f), Amethyst, Amethyst2, ActHowTo), 14.f);
 		Add(ButtonRow(Btn(TEXT("STATS"), FVector2D(232.f, 100.f), Amethyst, Amethyst2, ActStats),
 			Btn(TEXT("ABOUT"), FVector2D(232.f, 100.f), Amethyst, Amethyst2, ActAbout)), 14.f);
 		Add(Btn(TEXT("EXIT"), FVector2D(520.f, 100.f), Ruby, Ruby2, ActExit), 14.f);
@@ -747,8 +751,10 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		{
 			// Start this board over, or read the rules and the records without losing the run.
 			Add(Btn(TEXT("RESTART"), FVector2D(560.f, 100.f), Amethyst, Amethyst2, ActRetry), 18.f);
-			Add(ButtonRow(Btn(TEXT("HOW TO PLAY"), FVector2D(262.f, 100.f), Amethyst, Amethyst2, ActHowTo),
-				Btn(TEXT("STATS"), FVector2D(262.f, 100.f), Amethyst, Amethyst2, ActStats)), 14.f);
+			// (HOW TO PLAY used to share this row with STATS: retired, see the main menu.)
+			// Add(ButtonRow(Btn(TEXT("HOW TO PLAY"), FVector2D(262.f, 100.f), Amethyst, Amethyst2, ActHowTo),
+			//	Btn(TEXT("STATS"), FVector2D(262.f, 100.f), Amethyst, Amethyst2, ActStats)), 14.f);
+			Add(Btn(TEXT("STATS"), FVector2D(560.f, 100.f), Amethyst, Amethyst2, ActStats), 14.f);
 		}
 		Add(Btn(TEXT("MAIN MENU"), FVector2D(560.f, 100.f), Ruby, Ruby2, ActMenu), 14.f);
 		break;
@@ -892,11 +898,11 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 	{
 		const bool bRelics = Rules && Rules->bRelicsEnabled;
 		const bool bBonus = Rules && Rules->bBonusTilesEnabled;
-		Add(MakeText(TEXT("Play options"), true, 64.f, Gold, 5.f));
+		Add(MakeText(TEXT("Options"), true, 64.f, Gold, 5.f));
 		if (!PuzzleDemo::IsDemo())
 		{
-			Add(Btn(FString::Printf(TEXT("RELICS  %s"), bRelics ? TEXT("ON") : TEXT("OFF")), FVector2D(620.f, 120.f), bRelics ? Emerald : Ruby, bRelics ? Emerald2 : Ruby2, ActToggleRelics), 40.f);
-			Add(MakeText(TEXT("combos, relics and luck"), false, 28.f, Lavender, 3.f), 6.f);
+			Add(Btn(FString::Printf(TEXT("EXPANDED  %s"), bRelics ? TEXT("ON") : TEXT("OFF")), FVector2D(620.f, 120.f), bRelics ? Emerald : Ruby, bRelics ? Emerald2 : Ruby2, ActToggleRelics), 40.f);
+			Add(MakeText(TEXT("combos, relics, luck and riddles"), false, 28.f, Lavender, 3.f), 6.f);
 			Add(Btn(FString::Printf(TEXT("BONUS TILES  %s"), bBonus ? TEXT("ON") : TEXT("OFF")), FVector2D(620.f, 120.f), bBonus ? Emerald : Ruby, bBonus ? Emerald2 : Ruby2, ActToggleBonus), 30.f);
 			Add(MakeText(TEXT("special tiles worth extra points"), false, 28.f, Lavender, 3.f), 6.f);
 		}
@@ -1212,7 +1218,15 @@ void UPuzzleHUDWidget::BuildCardContent(EPuzzleCard Card)
 		if (Chosen >= 0)
 		{
 			const bool bWasRight = Chosen == Right;
-			Add(MakeText(bWasRight ? TEXT("Treat!") : TEXT("Trick!"), true, 72.f, bWasRight ? LuckGreen : Danger, 6.f), 14.f);
+			if (GameMode && GameMode->bExpandedRiddle)
+			{
+				// Expanded play (not the event): a right answer gives luck, a wrong one nothing.
+				Add(MakeText(bWasRight ? FString::Printf(TEXT("Correct!  +%d luck"), APuzzleGameMode::ExpandedRiddleLuck) : FString(TEXT("Not quite")), true, 64.f, bWasRight ? LuckGreen : Danger, 6.f), 14.f);
+			}
+			else
+			{
+				Add(MakeText(bWasRight ? TEXT("Treat!") : TEXT("Trick!"), true, 72.f, bWasRight ? LuckGreen : Danger, 6.f), 14.f);
+			}
 			UTextBlock* Lore = MakeText(Riddle.Lore, false, 28.f, PaleGold, 3.f);
 			Lore->SetAutoWrapText(true);
 			Lore->SetJustification(ETextJustify::Center);

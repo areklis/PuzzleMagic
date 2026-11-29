@@ -99,6 +99,13 @@ public:
 	// True from StartEventRun until the player is back at the menu.
 	bool bEventRun = false;
 	bool bRiddleStandalone = false; // the riddle card was opened from the menu, not from an event run
+	// Expanded play (the EXPANDED option, outside the event): every ExpandedRiddleEvery points a riddle; a right answer gives
+	// ExpandedRiddleLuck luck, a wrong one costs nothing (designer, 2026-11-29).
+	static constexpr int32 ExpandedRiddleEvery = 500;
+	static constexpr int32 ExpandedRiddleLuck = 5;
+	bool bExpandedRiddle = false;      // the open riddle card is an Expanded one
+	int32 NextExpandedRiddleScore = ExpandedRiddleEvery;
+	void CheckExpandedRiddle();
 	void StartEventRun();
 	// The riddle card is open (play paused): the player picks an answer, then CONTINUE.
 	void AnswerRiddle(int32 Position);
