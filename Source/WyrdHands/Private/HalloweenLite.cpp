@@ -104,8 +104,9 @@ void AHalloweenProps::SetupLitePerformance()
 			SetSaved(PC, TEXT("r.ScreenPercentage"), TEXT("100"));
 		}
 	}
-	// A phone starts at 70% and adapts; a PC in Low graphics starts at full resolution and only drops if it is slow.
-	LiteResolution = PuzzleLite::IsMobile() ? 0.7f : 1.f;
+	// Every device starts at full resolution and only drops while it cannot hold its frame rate (a phone used to start at 70%, which
+	// left the small tiles of the tray soft and jagged: there is no anti-aliasing in this mode).
+	LiteResolution = 1.f;
 	ApplyLiteResolution();
 }
 

@@ -675,19 +675,19 @@ void APuzzleGameMode::StartPlay()
 	{
 		StartRound();
 		ShowMenu();
-		// First launch (or -tutorial): open the "How to play" pages over the menu.
-		const bool bForceTutorial = FParse::Param(CommandLine, TEXT("tutorial"));
-		if (SaveGame && (!SaveGame->bSeenTutorial || bForceTutorial))
-		{
-			if (UPuzzleHUDWidget* UI = GetUI())
-			{
-				int32 Page = 0;
-				FParse::Value(CommandLine, TEXT("tutorialpage="), Page);
-				UI->ShowTutorial(Page);
-			}
-			SaveGame->bSeenTutorial = true;
-			SaveGame->Save();
-		}
+		// Retired: the "How to play" pages no longer open over the menu on a first launch (the tutorial replaced them).
+		//const bool bForceTutorial = FParse::Param(CommandLine, TEXT("tutorial"));
+		//if (SaveGame && (!SaveGame->bSeenTutorial || bForceTutorial))
+		//{
+		//	if (UPuzzleHUDWidget* UI = GetUI())
+		//	{
+		//		int32 Page = 0;
+		//		FParse::Value(CommandLine, TEXT("tutorialpage="), Page);
+		//		UI->ShowTutorial(Page);
+		//	}
+		//	SaveGame->bSeenTutorial = true;
+		//	SaveGame->Save();
+		//}
 		// Dev: -uicard=game,pause opens those cards in turn once the menu is up (screenshots of the cards without clicks).
 		FString CardList;
 		if (FParse::Value(CommandLine, TEXT("uicard="), CardList))
@@ -928,6 +928,8 @@ void APuzzleGameMode::StartRound()
 		PuzzleManager->StartGame();
 	}
 	bPacketOpen = false;
+	bExpandedRiddle = false;
+	NextExpandedRiddleScore = ExpandedRiddleEvery;
 	BotPackets = 0;
 	bEventEndWaiting = false;
 	if (bEventRun && HalloweenEvent)
@@ -1288,8 +1290,9 @@ void APuzzleGameMode::HandleRiddleDue()
 
 void APuzzleGameMode::OpenRiddle()
 {
-	if (!bEventRun || !HalloweenEvent || Flow != EPuzzleFlow::Playing || bGameOver || bPacketOpen)
+	if ((!bEventRun && !bExpandedRiddle) || !HalloweenEvent || Flow != EPuzzleFlow::Playing || bGameOver || bPacketOpen)
 	{
+		bExpandedRiddle = bExpandedRiddle && bPacketOpen; // an Expanded riddle that cannot open now is dropped
 		return;
 	}
 	if (bPauseMenuOpen)
@@ -1386,6 +1389,20 @@ void APuzzleGameMode::FinishRiddle()
 	const bool bRight = HalloweenEvent->WasLastRight();
 	HalloweenEvent->FinishRiddle();
 	bPacketOpen = false;
+	if (bExpandedRiddle)
+	{
+		// Expanded play: a right answer adds luck, a wrong one costs nothing; back to the board.
+		bExpandedRiddle = false;
+		if (UPuzzleHUDWidget* UI = GetUI())
+		{
+			UI->ShowCard(EPuzzleCard::None);
+		}
+		if (bRight && PuzzleManager)
+		{
+			PuzzleManager->GrantLuck(ExpandedRiddleLuck);
+		}
+		return;
+	}
 	if (UPuzzleHUDWidget* UI = GetUI())
 	{
 		UI->ShowCard(EPuzzleCard::None);
@@ -1627,6 +1644,22 @@ void APuzzleGameMode::HandleCleared(const FPuzzleClearEvent& Event)
 	}
 	if (bEventRun && HalloweenEvent && HalloweenEvent->CheckRiddleDue())
 	{
+		HandleRiddleDue();
+	}
+	else
+	{
+		CheckExpandedRiddle();
+	}
+}
+
+void APuzzleGameMode::CheckExpandedRiddle()
+{
+	if (!bEventRun && HalloweenEvent && PuzzleManager && PuzzleManager->bRelicsEnabled && !PuzzleDemo::IsDemo() && !bArcade
+		&& !bExpandedRiddle && !bPacketOpen && PuzzleManager->Score >= NextExpandedRiddleScore)
+	{
+		// Expanded play: a riddle at every 500 points (the next one 500 after the last threshold passed).
+		NextExpandedRiddleScore = (PuzzleManager->Score / ExpandedRiddleEvery + 1) * ExpandedRiddleEvery;
+		bExpandedRiddle = true;
 		HandleRiddleDue();
 	}
 }

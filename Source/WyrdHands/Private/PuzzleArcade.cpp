@@ -442,6 +442,15 @@ void APuzzleGameMode::PuzzleUiCard(const FString& What, int32 A, int32 B, int32 
 		}), 8.f, false);
 	}
 	else if (What == TEXT("combo") && PuzzleManager) { PuzzleManager->ComboStreak = A; PuzzleManager->ComboWindow = FMath::Clamp(B, 0, UPuzzleManager::ComboWindowMoves); } // dev: set the combo meter
+	else if (What == TEXT("expriddle") && PuzzleManager)
+	{
+		// dev: the Expanded riddle path end to end: score 500 (the riddle opens), a right answer 3 s later, CONTINUE 3 s after that; logs the luck
+		PuzzleManager->Score = ExpandedRiddleEvery;
+		const int32 LuckBefore = PuzzleManager->GetLuck();
+		CheckExpandedRiddle();
+		Later(AGridManager::ArriveDuration + 4.2f, [this]() { if (HalloweenEvent) { AnswerRiddle(HalloweenEvent->RightPosition()); } });
+		Later(AGridManager::ArriveDuration + 8.f, [this, LuckBefore]() { FinishRiddle(); UE_LOG(LogTemp, Display, TEXT("ExpandedRiddle: luck %d -> %d, packetOpen=%d, expanded=%d"), LuckBefore, PuzzleManager->GetLuck(), bPacketOpen, bExpandedRiddle); });
+	}
 	else if (What == TEXT("eventstart")) { StartEventFromMenu(); } // what the menu's TRICK OR TREAT button does
 	else if (What == TEXT("demowin"))   { if (PuzzleDemo::IsDemo() && PuzzleManager) { PuzzleManager->Score = PuzzleDemo::ScoreCap(); CheckDemoCap(); } } // test: reach the demo cap
 	else if (What == TEXT("gameover"))  { UI->ShowCard(EPuzzleCard::GameOver); }
